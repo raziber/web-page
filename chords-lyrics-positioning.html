@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Interactive Rectangle Renderer</title>
+    <link rel="icon" href="razi.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* --- Basic Setup & Typography --- */
+      :root {
+        --bg-color: #111827;
+        --panel-color: #1f2937;
+        --border-color: #374151;
+        --text-primary: #e5e7eb;
+        --text-secondary: #9ca3af;
+        --accent-blue: #3b82f6;
+        --accent-blue-dark: #2563eb;
+        --accent-red: #ef4444;
+        --accent-red-dark: #dc2626;
+        --accent-yellow: #f59e0b;
+      }
+
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          Roboto, "Helvetica Neue", Arial, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-primary);
+        padding: 2rem;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+      }
+
+      h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+      }
+
+      p {
+        color: var(--text-secondary);
+        margin-bottom: 2rem;
+        max-width: 600px;
+        text-align: center;
+      }
+
+      /* --- Editor Panel --- */
+      #editor-panel {
+        background-color: var(--panel-color);
+        padding: 1rem 1.5rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+          0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.5rem;
+        width: 90%;
+        max-width: 1200px;
+        box-sizing: border-box;
+        display: none; /* Hidden by default */
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        align-items: center;
+      }
+      #editor-panel.visible {
+        display: flex;
+      }
+      #editor-panel .form-group {
+        display: flex;
+        flex-direction: column;
+      }
+      #editor-panel label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-bottom: 0.25rem;
+      }
+      #editor-panel input {
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--border-color);
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        width: 80px;
+        background-color: #374151;
+        color: var(--text-primary);
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      #editor-panel input:focus {
+        outline: none;
+        border-color: var(--accent-blue);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+      }
+      #editor-panel input:disabled {
+        background-color: #4b5563;
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+      #editor-panel #selected-id-text {
+        font-weight: 700;
+        font-size: 1.25rem;
+        color: var(--text-primary);
+      }
+      .editor-button {
+        padding: 0.6rem 1rem;
+        border: none;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 0.875rem;
+        transition: background-color 0.2s, transform 0.1s;
+      }
+      .editor-button:active {
+        transform: scale(0.98);
+      }
+      #deselect-btn {
+        background-color: var(--accent-red);
+        color: white;
+        margin-left: auto; /* Pushes it to the right */
+      }
+      #deselect-btn:hover {
+        background-color: var(--accent-red-dark);
+      }
+
+      /* --- Main Controls --- */
+      #main-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        background-color: var(--panel-color);
+        padding: 1rem 1.5rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+          0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      }
+      .control-group {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .control-group label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+      .control-group input[type="number"] {
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--border-color);
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        width: 80px;
+        background-color: #374151;
+        color: var(--text-primary);
+      }
+      #zoom-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 150px;
+        height: 8px;
+        background: #374151;
+        border-radius: 4px;
+        outline: none;
+        opacity: 0.7;
+        transition: opacity 0.2s;
+      }
+      #zoom-slider:hover {
+        opacity: 1;
+      }
+      #zoom-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        background: var(--accent-blue);
+        cursor: pointer;
+        border-radius: 50%;
+      }
+      #zoom-slider::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        background: var(--accent-blue);
+        cursor: pointer;
+        border-radius: 50%;
+        border: none;
+      }
+
+      #regenerate-btn {
+        background-color: var(--accent-blue);
+        color: white;
+      }
+      #regenerate-btn:hover {
+        background-color: var(--accent-blue-dark);
+      }
+
+      /* --- Wrapper for the main container --- */
+      #render-container-wrapper {
+        padding: 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: 0.75rem;
+        background-color: var(--panel-color);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+          0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        margin: 0 auto;
+        width: 90%;
+        max-width: 1200px;
+        box-sizing: border-box;
+      }
+
+      /* --- The resizable container where rendering happens --- */
+      #render-container {
+        position: relative;
+        width: 100%;
+        min-height: 150px;
+        border: 2px dashed var(--border-color);
+        border-radius: 0.5rem;
+        background-color: #1a222f;
+        overflow: hidden;
+        resize: horizontal;
+        transition: height 0.2s ease-out;
+      }
+
+      /* --- Base style for all rectangles --- */
+      .box {
+        position: absolute;
+        border-radius: 2px;
+        box-sizing: border-box;
+        transition: left 0.15s ease-out, top 0.15s ease-out, outline 0.1s linear;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 500;
+        text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.6);
+        cursor: pointer;
+        outline: 2px solid transparent;
+        outline-offset: 1px;
+      }
+      .box.selected {
+        outline-color: var(--accent-yellow);
+      }
+
+      /* --- Blue rectangle specific styles --- */
+      .blue-box {
+        background: linear-gradient(145deg, var(--accent-blue), #1d4ed8);
+        border: 1px solid #1e40af;
+        z-index: 1;
+      }
+
+      /* --- Red rectangle specific styles --- */
+      .red-box {
+        background: linear-gradient(145deg, var(--accent-red), #b91c1c);
+        border: 1px solid #991b1b;
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Interactive Rectangle Renderer</h1>
+    <p>
+      Click any rectangle to select it and edit its properties. Drag the
+      container's corner to resize.
+    </p>
+
+    <div id="editor-panel">
+      <div class="form-group">
+        <label>Selected ID</label>
+        <span id="selected-id-text">N/A</span>
+      </div>
+      <div class="form-group">
+        <label for="blue-width-input">Blue Width</label>
+        <input type="number" id="blue-width-input" min="20" />
+      </div>
+      <div class="form-group">
+        <label for="red-width-input">Red Width</label>
+        <input type="number" id="red-width-input" min="10" />
+      </div>
+      <div class="form-group">
+        <label for="red-offset-input">Red Center Offset</label>
+        <input type="number" id="red-offset-input" min="0" />
+      </div>
+      <button id="deselect-btn" class="editor-button">Close</button>
+    </div>
+
+    <div id="main-controls">
+      <button id="regenerate-btn" class="editor-button">
+        Generate New Data
+      </button>
+      <div class="control-group">
+        <label for="zoom-slider">Zoom</label>
+        <input
+          type="range"
+          id="zoom-slider"
+          min="0.5"
+          max="3"
+          step="0.01"
+          value="1"
+        />
+        <span id="zoom-value">100%</span>
+      </div>
+      <div class="control-group">
+        <label for="num-items-input">Number of Items</label>
+        <input
+          type="number"
+          id="num-items-input"
+          value="40"
+          min="1"
+          max="2000"
+        />
+      </div>
+    </div>
+
+    <div id="render-container-wrapper">
+      <div id="render-container"></div>
+    </div>
+
+    <script>
+      // --- BASE CONFIGURATION ---
+      let NUM_BOXES = 400;
+      const BASE_BLUE_BOX_HEIGHT = 20;
+      const BASE_RED_BOX_HEIGHT = 12;
+      const BASE_VERTICAL_SPACING = 2;
+      const BASE_BOX_MARGIN = 4;
+      const BASE_ROW_MARGIN = 4;
+      const BASE_FONT_SIZE = 8;
+
+      // --- DOM ELEMENTS ---
+      const container = document.getElementById("render-container");
+      const editorPanel = document.getElementById("editor-panel");
+      const selectedIdText = document.getElementById("selected-id-text");
+      const blueWidthInput = document.getElementById("blue-width-input");
+      const redWidthInput = document.getElementById("red-width-input");
+      const redOffsetInput = document.getElementById("red-offset-input");
+      const deselectBtn = document.getElementById("deselect-btn");
+      const regenerateBtn = document.getElementById("regenerate-btn");
+      const zoomSlider = document.getElementById("zoom-slider");
+      const zoomValue = document.getElementById("zoom-value");
+      const numItemsInput = document.getElementById("num-items-input");
+
+      // --- STATE ---
+      let rectData = [];
+      let selectedBoxId = null;
+      let zoomLevel = 1.0;
+
+      /**
+       * Generates random data for the rectangles, including red-only groups at the start and end.
+       */
+      function generateData() {
+        NUM_BOXES = parseInt(numItemsInput.value, 10) || 40;
+        rectData = [];
+
+        // Determine how many red-only boxes to add at the start and end
+        const startRedOnlyCount = Math.floor(Math.random() * 4) + 2; // 2 to 5
+        const endRedOnlyCount = Math.floor(Math.random() * 4) + 2; // 2 to 5
+
+        for (let i = 0; i < NUM_BOXES; i++) {
+          const isStartRedOnly = i < startRedOnlyCount;
+          const isEndRedOnly = i >= NUM_BOXES - endRedOnlyCount;
+
+          if (isStartRedOnly || isEndRedOnly) {
+            // This is a red-only box
+            const redWidth = Math.floor(Math.random() * 40) + 20;
+            rectData.push({
+              id: i,
+              blueWidth: redWidth, // Match blue width to red width for layout calculation
+              redInfo: { width: redWidth, centerOffset: redWidth / 2 }, // Center it perfectly
+              isBlueVisible: false, // Flag to not render the blue box
+              calculatedPos: { x: 0, y: 0, redX: 0 },
+            });
+          } else {
+            // This is a normal box (could have red, could be blue-only)
+            const blueWidth = Math.floor(Math.random() * 60) + 20;
+            let redInfo = null;
+            if (Math.random() > 0.4) {
+              const redWidth = Math.floor(Math.random() * 30) + 12;
+              const centerRelativePosition = Math.floor(
+                Math.random() * blueWidth
+              );
+              redInfo = {
+                width: redWidth,
+                centerOffset: centerRelativePosition,
+              };
+            }
+            rectData.push({
+              id: i,
+              blueWidth: blueWidth,
+              redInfo: redInfo,
+              isBlueVisible: true, // Blue box is visible by default
+              calculatedPos: { x: 0, y: 0, redX: 0 },
+            });
+          }
+        }
+      }
+
+      /**
+       * The core rendering function. Calculates positions and updates the DOM.
+       */
+      function render() {
+        const containerWidth = container.clientWidth;
+        if (containerWidth === 0) return;
+
+        // --- Create scaled values based on zoom level ---
+        const BLUE_BOX_HEIGHT = BASE_BLUE_BOX_HEIGHT * zoomLevel;
+        const RED_BOX_HEIGHT = BASE_RED_BOX_HEIGHT * zoomLevel;
+        const VERTICAL_SPACING = BASE_VERTICAL_SPACING * zoomLevel;
+        const BOX_MARGIN = BASE_BOX_MARGIN * zoomLevel;
+        const ROW_MARGIN = BASE_ROW_MARGIN * zoomLevel;
+        const FONT_SIZE = BASE_FONT_SIZE * zoomLevel;
+
+        const totalRowHeight =
+          RED_BOX_HEIGHT + VERTICAL_SPACING + BLUE_BOX_HEIGHT;
+        let currentX = 0;
+        let currentY = 0;
+        let lastRedBoxEndOnLine = -Infinity;
+
+        // Calculation loop
+        for (let i = 0; i < rectData.length; i++) {
+          const data = rectData[i];
+          // Scale the widths from the data store
+          const scaledBlueWidth = data.blueWidth * zoomLevel;
+          const scaledRedWidth = data.redInfo
+            ? data.redInfo.width * zoomLevel
+            : 0;
+          const scaledRedOffset = data.redInfo
+            ? data.redInfo.centerOffset * zoomLevel
+            : 0;
+
+          let blueX_tentative = currentX;
+          let finalBlueX = blueX_tentative;
+          let finalRedX = 0;
+          let groupEndPosition;
+
+          if (data.redInfo) {
+            let redX_ideal =
+              blueX_tentative + scaledRedOffset - scaledRedWidth / 2;
+            const minRedX = Math.max(0, lastRedBoxEndOnLine + BOX_MARGIN);
+            const shift = Math.max(0, minRedX - redX_ideal);
+            finalBlueX = blueX_tentative + shift;
+            finalRedX = redX_ideal + shift;
+            groupEndPosition = Math.max(
+              finalBlueX + scaledBlueWidth,
+              finalRedX + scaledRedWidth
+            );
+          } else {
+            groupEndPosition = finalBlueX + scaledBlueWidth;
+          }
+
+          if (groupEndPosition > containerWidth && finalBlueX > 0) {
+            currentY += totalRowHeight + ROW_MARGIN;
+            currentX = 0;
+            lastRedBoxEndOnLine = -Infinity;
+            finalBlueX = currentX;
+
+            if (data.redInfo) {
+              let redX_ideal =
+                finalBlueX + scaledRedOffset - scaledRedWidth / 2;
+              const minRedX = Math.max(0, lastRedBoxEndOnLine + BOX_MARGIN);
+              const shift = Math.max(0, minRedX - redX_ideal);
+              finalBlueX = finalBlueX + shift;
+              finalRedX = redX_ideal + shift;
+              groupEndPosition = Math.max(
+                finalBlueX + scaledBlueWidth,
+                finalRedX + scaledRedWidth
+              );
+            } else {
+              groupEndPosition = finalBlueX + scaledBlueWidth;
+            }
+          }
+          data.calculatedPos = { x: finalBlueX, y: currentY, redX: finalRedX };
+
+          if (data.redInfo) {
+            lastRedBoxEndOnLine = finalRedX + scaledRedWidth;
+          }
+          currentX = finalBlueX + scaledBlueWidth + BOX_MARGIN;
+        }
+
+        // DOM update loop
+        container.innerHTML = "";
+        let totalHeight = 0;
+        rectData.forEach((data) => {
+          // Only render the blue box if it's supposed to be visible
+          if (data.isBlueVisible !== false) {
+            const scaledBlueWidth = data.blueWidth * zoomLevel;
+            const blueBox = document.createElement("div");
+            blueBox.className = "box blue-box";
+            if (data.id === selectedBoxId) blueBox.classList.add("selected");
+            blueBox.style.height = `${BLUE_BOX_HEIGHT}px`;
+            blueBox.style.width = `${scaledBlueWidth}px`;
+            blueBox.style.left = `${data.calculatedPos.x}px`;
+            blueBox.style.top = `${
+              data.calculatedPos.y + RED_BOX_HEIGHT + VERTICAL_SPACING
+            }px`;
+            blueBox.style.fontSize = `${FONT_SIZE}px`;
+            blueBox.textContent = `B${data.id}`;
+            blueBox.addEventListener("click", (e) => {
+              e.stopPropagation();
+              selectBox(data.id);
+            });
+            container.appendChild(blueBox);
+          }
+
+          if (data.redInfo) {
+            const scaledRedWidth = data.redInfo.width * zoomLevel;
+            const redBox = document.createElement("div");
+            redBox.className = "box red-box";
+            if (data.id === selectedBoxId) redBox.classList.add("selected");
+            redBox.style.height = `${RED_BOX_HEIGHT}px`;
+            redBox.style.width = `${scaledRedWidth}px`;
+            redBox.style.left = `${data.calculatedPos.redX}px`;
+            redBox.style.top = `${data.calculatedPos.y}px`;
+            redBox.style.fontSize = `${FONT_SIZE}px`;
+            redBox.textContent = `R${data.id}`;
+            redBox.addEventListener("click", (e) => {
+              e.stopPropagation();
+              selectBox(data.id);
+            });
+            container.appendChild(redBox);
+          }
+
+          const currentGroupHeight = data.redInfo
+            ? totalRowHeight
+            : BLUE_BOX_HEIGHT;
+          totalHeight = Math.max(
+            totalHeight,
+            data.calculatedPos.y + currentGroupHeight
+          );
+        });
+        container.style.height = `${totalHeight}px`;
+      }
+
+      /**
+       * Handles selecting a box.
+       * @param {number} id The ID of the box to select.
+       */
+      function selectBox(id) {
+        selectedBoxId = id;
+        updateEditorPanel();
+        render(); // Re-render to show the .selected class
+      }
+
+      /**
+       * Deselects any currently selected box.
+       */
+      function deselectBox() {
+        selectedBoxId = null;
+        editorPanel.classList.remove("visible");
+        render(); // Re-render to remove the .selected class
+      }
+
+      /**
+       * Updates the editor panel with the data of the currently selected box.
+       */
+      function updateEditorPanel() {
+        if (selectedBoxId === null) {
+          editorPanel.classList.remove("visible");
+          return;
+        }
+        const data = rectData.find((d) => d.id === selectedBoxId);
+        if (!data) return;
+
+        editorPanel.classList.add("visible");
+        selectedIdText.textContent = `#${data.id}`;
+        blueWidthInput.value = data.blueWidth;
+        // For red-only boxes, the blue width is tied to the red width, so disable it.
+        blueWidthInput.disabled = data.isBlueVisible === false;
+
+        if (data.redInfo) {
+          redWidthInput.value = data.redInfo.width;
+          redOffsetInput.value = data.redInfo.centerOffset;
+          redWidthInput.disabled = false;
+          // For red-only boxes, offset is fixed at center, so disable it.
+          redOffsetInput.disabled = data.isBlueVisible === false;
+        } else {
+          redWidthInput.value = "";
+          redOffsetInput.value = "";
+          redWidthInput.disabled = true;
+          redOffsetInput.disabled = true;
+        }
+      }
+
+      // --- EVENT LISTENERS ---
+
+      zoomSlider.addEventListener("input", (e) => {
+        zoomLevel = parseFloat(e.target.value);
+        zoomValue.textContent = `${Math.round(zoomLevel * 100)}%`;
+        window.requestAnimationFrame(render);
+      });
+
+      // Editor input changes
+      blueWidthInput.addEventListener("input", () => {
+        if (selectedBoxId === null) return;
+        const data = rectData.find((d) => d.id === selectedBoxId);
+        if (data) data.blueWidth = parseInt(blueWidthInput.value, 10) || 0;
+        render();
+      });
+
+      redWidthInput.addEventListener("input", () => {
+        if (selectedBoxId === null) return;
+        const data = rectData.find((d) => d.id === selectedBoxId);
+        if (data && data.redInfo) {
+          const newWidth = parseInt(redWidthInput.value, 10) || 0;
+          data.redInfo.width = newWidth;
+          // If it's a red-only box, update blueWidth and offset to match
+          if (data.isBlueVisible === false) {
+            data.blueWidth = newWidth;
+            data.redInfo.centerOffset = newWidth / 2;
+            // Update the editor panel display as well
+            blueWidthInput.value = newWidth;
+            redOffsetInput.value = newWidth / 2;
+          }
+          render();
+        }
+      });
+
+      redOffsetInput.addEventListener("input", () => {
+        if (selectedBoxId === null) return;
+        const data = rectData.find((d) => d.id === selectedBoxId);
+        if (data && data.redInfo) {
+          data.redInfo.centerOffset = parseInt(redOffsetInput.value, 10) || 0;
+          render();
+        }
+      });
+
+      // Buttons
+      deselectBtn.addEventListener("click", deselectBox);
+      regenerateBtn.addEventListener("click", () => {
+        deselectBox(); // Deselect first
+        generateData();
+        render();
+      });
+
+      // Click on container background to deselect
+      container.addEventListener("click", deselectBox);
+
+      // Resize observer
+      const resizeObserver = new ResizeObserver(() =>
+        window.requestAnimationFrame(render)
+      );
+      resizeObserver.observe(container);
+
+      // --- INITIALIZATION ---
+      generateData();
+      window.requestAnimationFrame(render);
+    </script>
+  </body>
+</html>
