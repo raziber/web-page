@@ -1,655 +1,266 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Interactive Rectangle Renderer</title>
-    <link rel="icon" href="https://raziber.github.io/web-page/razi.png" type="image/png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
-    <style>
-      /* --- Basic Setup & Typography --- */
-      :root {
-        --bg-color: #111827;
-        --panel-color: #1f2937;
-        --border-color: #374151;
-        --text-primary: #e5e7eb;
-        --text-secondary: #9ca3af;
-        --accent-blue: #3b82f6;
-        --accent-blue-dark: #2563eb;
-        --accent-red: #ef4444;
-        --accent-red-dark: #dc2626;
-        --accent-yellow: #f59e0b;
-      }
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Infinite Drop Canvas</title>
+  <style>
+    :root { --bg: #0b0f14; --panel: #121821; --ink: #e9f0f6; --muted:#9fb3c8; --accent:#60a5fa; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { background: radial-gradient(1200px 800px at 70% 10%, #0f1622 0%, #0b0f14 40%, #080b10 100%); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; overflow: hidden; }/* Toolbar */
+.toolbar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display:flex; gap:8px; background: color-mix(in lab, var(--panel) 92%, transparent); backdrop-filter: blur(8px); border: 1px solid #1e2a3a; padding:8px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); align-items: center; z-index: 3; }
+.toolbar button { appearance:none; border:1px solid #263244; background:#0f1520; color:var(--ink); padding:8px 10px; border-radius:12px; cursor:pointer; font-weight:600; min-width:36px; }
+.toolbar button:hover { background:#131b29; }
+.toolbar .kbd { color:var(--muted); font-size:12px; margin-left:4px; }
+.badge { padding:4px 8px; background:#0e1a2a; border:1px solid #203149; border-radius:10px; color:var(--muted); }
 
-      body {
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
-          Roboto, "Helvetica Neue", Arial, sans-serif;
-        background-color: var(--bg-color);
-        color: var(--text-primary);
-        padding: 2rem;
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        min-height: 100vh;
-      }
+/* World (infinite plane) */
+.viewport { position: absolute; inset: 0; overflow: hidden; cursor: grab; }
+.viewport.grabbing { cursor: grabbing; }
+.grid { position:absolute; inset:0; background-image: radial-gradient(#1c2736 1px, transparent 0), radial-gradient(#122032 1px, transparent 0); background-size: 32px 32px, 160px 160px; background-position: 0 0, 0 0; pointer-events:none; z-index: 0; }
+.world { position:absolute; transform-origin: 0 0; will-change: transform; z-index: 1; }
 
-      h1 {
-        font-size: 2rem;
-        font-weight: 700;
-        color: var(--text-primary);
-        margin-bottom: 0.5rem;
-      }
+/* Cards */
+.item { position:absolute; transform: translate(-50%, -50%); user-select:none; -webkit-user-drag:none; }
+.card { background: #0f1520; border:1px solid #233249; border-radius: 16px; box-shadow: 0 12px 28px rgba(0,0,0,.45); overflow:hidden; min-width: 220px; max-width: 520px; }
+.card header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-bottom: 1px solid #1b2940; background: linear-gradient(180deg, #0f1726, #0c1320); }
+.card header .title { color: var(--muted); font-weight: 600; white-space: nowrap; overflow:hidden; text-overflow:ellipsis; }
+.card header .actions { display:flex; gap:6px; }
+.chip { font-size: 11px; padding: 3px 6px; border:1px solid #2a3a51; border-radius: 999px; color: #9fb3c8; background:#101a29; }
+.btn { background:#0f1520; border:1px solid #2a3a51; border-radius:10px; color:var(--muted); padding:6px 8px; cursor:pointer; }
+.btn:hover { background:#131b25; }
+.content { background:#0a0f18; }
 
-      p {
-        color: var(--text-secondary);
-        margin-bottom: 2rem;
-        max-width: 600px;
-        text-align: center;
-      }
+.item[draggable="true"] { cursor: grab; }
+.item.dragging { opacity: .85; cursor: grabbing; }
 
-      /* --- Editor Panel --- */
-      #editor-panel {
-        background-color: var(--panel-color);
-        padding: 1rem 1.5rem;
-        border-radius: 0.75rem;
-        border: 1px solid var(--border-color);
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-          0 2px 4px -2px rgba(0, 0, 0, 0.1);
-        margin-bottom: 1.5rem;
-        width: 90%;
-        max-width: 1200px;
-        box-sizing: border-box;
-        display: none; /* Hidden by default */
-        flex-wrap: wrap;
-        gap: 1.5rem;
-        align-items: center;
-      }
-      #editor-panel.visible {
-        display: flex;
-      }
-      #editor-panel .form-group {
-        display: flex;
-        flex-direction: column;
-      }
-      #editor-panel label {
-        font-size: 0.75rem;
-        font-weight: 500;
-        color: var(--text-secondary);
-        margin-bottom: 0.25rem;
-      }
-      #editor-panel input {
-        padding: 0.5rem 0.75rem;
-        border: 1px solid var(--border-color);
-        border-radius: 0.5rem;
-        font-size: 0.875rem;
-        width: 80px;
-        background-color: #374151;
-        color: var(--text-primary);
-        transition: border-color 0.2s, box-shadow 0.2s;
-      }
-      #editor-panel input:focus {
-        outline: none;
-        border-color: var(--accent-blue);
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
-      }
-      #editor-panel input:disabled {
-        background-color: #4b5563;
-        cursor: not-allowed;
-        opacity: 0.6;
-      }
-      #editor-panel #selected-id-text {
-        font-weight: 700;
-        font-size: 1.25rem;
-        color: var(--text-primary);
-      }
-      .editor-button {
-        padding: 0.6rem 1rem;
-        border: none;
-        border-radius: 0.5rem;
-        cursor: pointer;
-        font-weight: 500;
-        font-size: 0.875rem;
-        transition: background-color 0.2s, transform 0.1s;
-      }
-      .editor-button:active {
-        transform: scale(0.98);
-      }
-      #deselect-btn {
-        background-color: var(--accent-red);
-        color: white;
-        margin-left: auto; /* Pushes it to the right */
-      }
-      #deselect-btn:hover {
-        background-color: var(--accent-red-dark);
-      }
+/* Content types */
+.content pre { margin:0; padding:12px 14px; max-height: 360px; overflow:auto; color:#dbe8f5; white-space: pre-wrap; }
+.content img { display:block; max-width: 520px; height:auto; }
+.content video, .content iframe { display:block; width: 520px; max-width: 90vw; height: 300px; background:#000; border:0; }
+.content .link { display:flex; align-items:center; gap:10px; padding:12px; text-decoration:none; color: var(--ink); }
+.content .link .meta { display:flex; flex-direction:column; gap:2px; }
+.content .link .url { color: var(--muted); font-size: 12px; }
+.ghost { position:fixed; inset:10px; pointer-events:none; display:flex; align-items:center; justify-content:center; border:2px dashed #2a3d58; color:#9fb3c8; background:rgba(8,14,22,.5); border-radius:16px; opacity:0; transition:opacity .2s; z-index:2; }
+.ghost.show { opacity:1; }
 
-      /* --- Main Controls --- */
-      #main-controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1.5rem;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        background-color: var(--panel-color);
-        padding: 1rem 1.5rem;
-        border-radius: 0.75rem;
-        border: 1px solid var(--border-color);
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-          0 2px 4px -2px rgba(0, 0, 0, 0.1);
-      }
-      .control-group {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-      }
-      .control-group label {
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: var(--text-secondary);
-      }
-      .control-group input[type="number"] {
-        padding: 0.5rem 0.75rem;
-        border: 1px solid var(--border-color);
-        border-radius: 0.5rem;
-        font-size: 0.875rem;
-        width: 80px;
-        background-color: #374151;
-        color: var(--text-primary);
-      }
-      #zoom-slider {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 150px;
-        height: 8px;
-        background: #374151;
-        border-radius: 4px;
-        outline: none;
-        opacity: 0.7;
-        transition: opacity 0.2s;
-      }
-      #zoom-slider:hover {
-        opacity: 1;
-      }
-      #zoom-slider::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 18px;
-        height: 18px;
-        background: var(--accent-blue);
-        cursor: pointer;
-        border-radius: 50%;
-      }
-      #zoom-slider::-moz-range-thumb {
-        width: 18px;
-        height: 18px;
-        background: var(--accent-blue);
-        cursor: pointer;
-        border-radius: 50%;
-        border: none;
-      }
+.hint { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); color: var(--muted); background: rgba(12,20,32,.8); border:1px solid #21324a; padding:6px 10px; border-radius:12px; z-index:3; }
 
-      #regenerate-btn {
-        background-color: var(--accent-blue);
-        color: white;
-      }
-      #regenerate-btn:hover {
-        background-color: var(--accent-blue-dark);
-      }
+  </style>
+</head>
+<body>
+  <div class="toolbar" role="toolbar" aria-label="Canvas controls">
+    <button id="zoomOut" title="Zoom out (−)">−</button>
+    <div class="badge" id="zoomDisplay">100%</div>
+    <button id="zoomIn" title="Zoom in (+)">+</button>
+    <button id="resetView" title="Center & reset (0)">Reset</button>
+    <span class="badge">Tip: Hold <b>Space</b> to pan</span>
+  </div>  <div class="viewport" id="viewport" aria-label="Infinite canvas" tabindex="0">
+    <div class="grid"></div>
+    <div class="world" id="world" aria-live="polite"></div>
+    <div class="ghost" id="ghost">Drop files, images, videos, or links</div>
+  </div>  <div class="hint">Drop: images, videos, text files, or URLs (websites & links). Click card title to rename. Delete key removes selection.</div>  <script>
+    // --- Pan / Zoom world ---
+    const viewport = document.getElementById('viewport');
+    const world = document.getElementById('world');
+    const zoomDisplay = document.getElementById('zoomDisplay');
+    const ghost = document.getElementById('ghost');
 
-      /* --- Wrapper for the main container --- */
-      #render-container-wrapper {
-        padding: 1rem;
-        border: 1px solid var(--border-color);
-        border-radius: 0.75rem;
-        background-color: var(--panel-color);
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-          0 2px 4px -2px rgba(0, 0, 0, 0.1);
-        margin: 0 auto;
-        width: 90%;
-        max-width: 1200px;
-        box-sizing: border-box;
-      }
+    let state = { scale: 1, x: window.innerWidth/2, y: window.innerHeight/2 };
+    let isPanning = false, panStart = null;
+    let spaceHeld = false;
 
-      /* --- The resizable container where rendering happens --- */
-      #render-container {
-        position: relative;
-        width: 100%;
-        min-height: 150px;
-        border: 2px dashed var(--border-color);
-        border-radius: 0.5rem;
-        background-color: #1a222f;
-        overflow: hidden;
-        resize: horizontal;
-        transition: height 0.2s ease-out;
-      }
+    function applyTransform(){
+      world.style.transform = `translate(${state.x}px, ${state.y}px) scale(${state.scale})`;
+      zoomDisplay.textContent = Math.round(state.scale*100)+'%';
+    }
 
-      /* --- Base style for all rectangles --- */
-      .box {
-        position: absolute;
-        border-radius: 2px;
-        box-sizing: border-box;
-        transition: left 0.15s ease-out, top 0.15s ease-out, outline 0.1s linear;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-weight: 500;
-        text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.6);
-        cursor: pointer;
-        outline: 2px solid transparent;
-        outline-offset: 1px;
-      }
-      .box.selected {
-        outline-color: var(--accent-yellow);
-      }
+    function zoomAt(cx, cy, factor){
+      const prev = state.scale; const next = Math.min(4, Math.max(0.2, prev*factor));
+      const rect = viewport.getBoundingClientRect();
+      const dx = cx - rect.left - state.x;
+      const dy = cy - rect.top - state.y;
+      state.x -= (dx/prev - dx/next);
+      state.y -= (dy/prev - dy/next);
+      state.scale = next; applyTransform();
+    }
 
-      /* --- Blue rectangle specific styles --- */
-      .blue-box {
-        background: linear-gradient(145deg, var(--accent-blue), #1d4ed8);
-        border: 1px solid #1e40af;
-        z-index: 1;
-      }
+    applyTransform();
 
-      /* --- Red rectangle specific styles --- */
-      .red-box {
-        background: linear-gradient(145deg, var(--accent-red), #b91c1c);
-        border: 1px solid #991b1b;
-        z-index: 2;
-      }
-    </style>
-  </head>
-  <body>
-    <h1>Interactive Rectangle Renderer</h1>
-    <p>
-      Click any rectangle to select it and edit its properties. Drag the
-      container's corner to resize.
-    </p>
+    viewport.addEventListener('wheel', (e)=>{
+      if (e.ctrlKey) return; // let browser zoom on Ctrl+Wheel
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9; zoomAt(e.clientX, e.clientY, factor);
+    }, { passive:false });
 
-    <div id="editor-panel">
-      <div class="form-group">
-        <label>Selected ID</label>
-        <span id="selected-id-text">N/A</span>
-      </div>
-      <div class="form-group">
-        <label for="blue-width-input">Blue Width</label>
-        <input type="number" id="blue-width-input" min="20" />
-      </div>
-      <div class="form-group">
-        <label for="red-width-input">Red Width</label>
-        <input type="number" id="red-width-input" min="10" />
-      </div>
-      <div class="form-group">
-        <label for="red-offset-input">Red Center Offset</label>
-        <input type="number" id="red-offset-input" min="0" />
-      </div>
-      <button id="deselect-btn" class="editor-button">Close</button>
-    </div>
+    function startPan(e){ isPanning = true; panStart = { x:e.clientX, y:e.clientY, sx:state.x, sy:state.y }; viewport.classList.add('grabbing'); }
+    function movePan(e){ if(!isPanning) return; const dx=e.clientX-panStart.x, dy=e.clientY-panStart.y; state.x = panStart.sx + dx; state.y = panStart.sy + dy; applyTransform(); }
+    function endPan(){ isPanning=false; viewport.classList.remove('grabbing'); }
 
-    <div id="main-controls">
-      <button id="regenerate-btn" class="editor-button">
-        Generate New Data
-      </button>
-      <div class="control-group">
-        <label for="zoom-slider">Zoom</label>
-        <input
-          type="range"
-          id="zoom-slider"
-          min="0.5"
-          max="3"
-          step="0.01"
-          value="1"
-        />
-        <span id="zoom-value">100%</span>
-      </div>
-      <div class="control-group">
-        <label for="num-items-input">Number of Items</label>
-        <input
-          type="number"
-          id="num-items-input"
-          value="40"
-          min="1"
-          max="2000"
-        />
-      </div>
-    </div>
+    viewport.addEventListener('pointerdown', (e)=>{ if(spaceHeld) startPan(e); });
+    window.addEventListener('pointermove', movePan);
+    window.addEventListener('pointerup', endPan);
 
-    <div id="render-container-wrapper">
-      <div id="render-container"></div>
-    </div>
+    window.addEventListener('keydown', (e)=>{ if(e.code==='Space'){ spaceHeld=true; } });
+    window.addEventListener('keyup', (e)=>{ if(e.code==='Space'){ spaceHeld=false; endPan(); } });
 
-    <script>
-      // --- BASE CONFIGURATION ---
-      let NUM_BOXES = 400;
-      const BASE_BLUE_BOX_HEIGHT = 20;
-      const BASE_RED_BOX_HEIGHT = 12;
-      const BASE_VERTICAL_SPACING = 2;
-      const BASE_BOX_MARGIN = 4;
-      const BASE_ROW_MARGIN = 4;
-      const BASE_FONT_SIZE = 8;
+    // Toolbar
+    document.getElementById('zoomIn').onclick = ()=> zoomAt(innerWidth/2, innerHeight/2, 1.15);
+    document.getElementById('zoomOut').onclick = ()=> zoomAt(innerWidth/2, innerHeight/2, 0.85);
+    document.getElementById('resetView').onclick = ()=>{ state.scale=1; state.x=innerWidth/2; state.y=innerHeight/2; applyTransform(); };
 
-      // --- DOM ELEMENTS ---
-      const container = document.getElementById("render-container");
-      const editorPanel = document.getElementById("editor-panel");
-      const selectedIdText = document.getElementById("selected-id-text");
-      const blueWidthInput = document.getElementById("blue-width-input");
-      const redWidthInput = document.getElementById("red-width-input");
-      const redOffsetInput = document.getElementById("red-offset-input");
-      const deselectBtn = document.getElementById("deselect-btn");
-      const regenerateBtn = document.getElementById("regenerate-btn");
-      const zoomSlider = document.getElementById("zoom-slider");
-      const zoomValue = document.getElementById("zoom-value");
-      const numItemsInput = document.getElementById("num-items-input");
+    // --- Items (cards) ---
+    let idSeq = 1; let selected = null;
 
-      // --- STATE ---
-      let rectData = [];
-      let selectedBoxId = null;
-      let zoomLevel = 1.0;
+    function makeCard({title, bodyEl, kind, x=0, y=0}){
+      const wrapper = document.createElement('div');
+      wrapper.className = 'item';
+      wrapper.dataset.kind = kind; wrapper.dataset.id = idSeq++;
+      wrapper.style.left = x+'px'; wrapper.style.top = y+'px';
+      wrapper.setAttribute('draggable','true');
 
-      /**
-       * Generates random data for the rectangles, including red-only groups at the start and end.
-       */
-      function generateData() {
-        NUM_BOXES = parseInt(numItemsInput.value, 10) || 40;
-        rectData = [];
+      const card = document.createElement('div'); card.className='card';
+      const header = document.createElement('header');
+      const hTitle = document.createElement('div'); hTitle.className='title'; hTitle.contentEditable = 'true'; hTitle.spellcheck=false; hTitle.textContent = title || kind.toUpperCase();
+      hTitle.addEventListener('focus', ()=> document.execCommand('selectAll', false, null));
+      hTitle.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); hTitle.blur(); } });
+      const actions = document.createElement('div'); actions.className='actions';
+      const chip = document.createElement('span'); chip.className='chip'; chip.textContent = kind;
+      const close = document.createElement('button'); close.className='btn'; close.title='Delete'; close.textContent='✕';
+      close.onclick = ()=> wrapper.remove();
+      actions.append(chip, close);
+      header.append(hTitle, actions);
 
-        // Determine how many red-only boxes to add at the start and end
-        const startRedOnlyCount = Math.floor(Math.random() * 4) + 2; // 2 to 5
-        const endRedOnlyCount = Math.floor(Math.random() * 4) + 2; // 2 to 5
+      const content = document.createElement('div'); content.className='content';
+      content.appendChild(bodyEl);
 
-        for (let i = 0; i < NUM_BOXES; i++) {
-          const isStartRedOnly = i < startRedOnlyCount;
-          const isEndRedOnly = i >= NUM_BOXES - endRedOnlyCount;
+      card.append(header, content);
+      wrapper.appendChild(card);
+      world.appendChild(wrapper);
 
-          if (isStartRedOnly || isEndRedOnly) {
-            // This is a red-only box
-            const redWidth = Math.floor(Math.random() * 40) + 20;
-            rectData.push({
-              id: i,
-              blueWidth: redWidth, // Match blue width to red width for layout calculation
-              redInfo: { width: redWidth, centerOffset: redWidth / 2 }, // Center it perfectly
-              isBlueVisible: false, // Flag to not render the blue box
-              calculatedPos: { x: 0, y: 0, redX: 0 },
-            });
+      // Drag within world
+      wrapper.addEventListener('dragstart', (e)=>{
+        selected = wrapper; wrapper.classList.add('dragging');
+        e.dataTransfer.setDragImage(new Image(),0,0);
+        wrapper.dataset.dragOffsetX = (e.clientX - wrapper.getBoundingClientRect().left);
+        wrapper.dataset.dragOffsetY = (e.clientY - wrapper.getBoundingClientRect().top);
+      });
+
+      window.addEventListener('dragover', (e)=>{ if(selected===wrapper){ e.preventDefault(); const rect=viewport.getBoundingClientRect(); const wx=(e.clientX-rect.left - state.x)/state.scale; const wy=(e.clientY-rect.top - state.y)/state.scale; wrapper.style.left = wx + 'px'; wrapper.style.top = wy + 'px'; }});
+      window.addEventListener('drop', ()=>{ wrapper.classList.remove('dragging'); selected=null; });
+
+      // Keyboard delete when focused
+      wrapper.tabIndex = 0; wrapper.addEventListener('keydown', (e)=>{ if(e.key==='Delete'){ wrapper.remove(); }});
+
+      return wrapper;
+    }
+
+    // --- Drop handling ---
+    function showGhost(show){ ghost.classList.toggle('show', !!show); }
+
+    window.addEventListener('dragenter', (e)=>{ showGhost(true); });
+    window.addEventListener('dragover', (e)=>{ e.preventDefault(); showGhost(true); });
+    window.addEventListener('dragleave', (e)=>{ if(e.target===document || e.relatedTarget==null) showGhost(false); });
+
+    window.addEventListener('drop', async (e)=>{
+      e.preventDefault(); showGhost(false);
+      const rect = viewport.getBoundingClientRect();
+      const wx = (e.clientX - rect.left - state.x)/state.scale;
+      const wy = (e.clientY - rect.top - state.y)/state.scale;
+
+      const dt = e.dataTransfer;
+      // 1) Files
+      const files = [...(dt.files || [])];
+      if(files.length){
+        for(const file of files){
+          if(file.type.startsWith('image/')){
+            const url = URL.createObjectURL(file);
+            const img = new Image(); img.src=url; img.onload=()=> URL.revokeObjectURL(url);
+            makeCard({ title: file.name, bodyEl: img, kind:'image', x: wx, y: wy });
+          } else if(file.type.startsWith('video/')){
+            const url = URL.createObjectURL(file);
+            const video = document.createElement('video'); video.src=url; video.controls = true; video.playsInline = true;
+            makeCard({ title: file.name, bodyEl: video, kind:'video', x: wx, y: wy });
+          } else if(file.type.startsWith('text/') || /\.(md|txt|csv|json|log)$/i.test(file.name)){
+            const txt = await file.text();
+            const pre = document.createElement('pre'); pre.textContent = txt.slice(0, 80000);
+            makeCard({ title: file.name, bodyEl: pre, kind:'text', x: wx, y: wy });
+          } else if(/\.(htm|html)$/i.test(file.name)){
+            const html = await file.text();
+            const iframe = document.createElement('iframe');
+            const blob = new Blob([html], {type: 'text/html'}); const url = URL.createObjectURL(blob);
+            iframe.src = url; makeCard({ title: file.name, bodyEl: iframe, kind:'website', x: wx, y: wy });
           } else {
-            // This is a normal box (could have red, could be blue-only)
-            const blueWidth = Math.floor(Math.random() * 60) + 20;
-            let redInfo = null;
-            if (Math.random() > 0.4) {
-              const redWidth = Math.floor(Math.random() * 30) + 12;
-              const centerRelativePosition = Math.floor(
-                Math.random() * blueWidth
-              );
-              redInfo = {
-                width: redWidth,
-                centerOffset: centerRelativePosition,
-              };
-            }
-            rectData.push({
-              id: i,
-              blueWidth: blueWidth,
-              redInfo: redInfo,
-              isBlueVisible: true, // Blue box is visible by default
-              calculatedPos: { x: 0, y: 0, redX: 0 },
-            });
+            // Unknown types -> link-like card
+            const pre = document.createElement('pre'); pre.textContent = `Unsupported file type: ${file.type || 'unknown'}`;
+            makeCard({ title: file.name, bodyEl: pre, kind:'file', x: wx, y: wy });
           }
         }
+        return;
       }
 
-      /**
-       * The core rendering function. Calculates positions and updates the DOM.
-       */
-      function render() {
-        const containerWidth = container.clientWidth;
-        if (containerWidth === 0) return;
-
-        // --- Create scaled values based on zoom level ---
-        const BLUE_BOX_HEIGHT = BASE_BLUE_BOX_HEIGHT * zoomLevel;
-        const RED_BOX_HEIGHT = BASE_RED_BOX_HEIGHT * zoomLevel;
-        const VERTICAL_SPACING = BASE_VERTICAL_SPACING * zoomLevel;
-        const BOX_MARGIN = BASE_BOX_MARGIN * zoomLevel;
-        const ROW_MARGIN = BASE_ROW_MARGIN * zoomLevel;
-        const FONT_SIZE = BASE_FONT_SIZE * zoomLevel;
-
-        const totalRowHeight =
-          RED_BOX_HEIGHT + VERTICAL_SPACING + BLUE_BOX_HEIGHT;
-        let currentX = 0;
-        let currentY = 0;
-        let lastRedBoxEndOnLine = -Infinity;
-
-        // Calculation loop
-        for (let i = 0; i < rectData.length; i++) {
-          const data = rectData[i];
-          // Scale the widths from the data store
-          const scaledBlueWidth = data.blueWidth * zoomLevel;
-          const scaledRedWidth = data.redInfo
-            ? data.redInfo.width * zoomLevel
-            : 0;
-          const scaledRedOffset = data.redInfo
-            ? data.redInfo.centerOffset * zoomLevel
-            : 0;
-
-          let blueX_tentative = currentX;
-          let finalBlueX = blueX_tentative;
-          let finalRedX = 0;
-          let groupEndPosition;
-
-          if (data.redInfo) {
-            let redX_ideal =
-              blueX_tentative + scaledRedOffset - scaledRedWidth / 2;
-            const minRedX = Math.max(0, lastRedBoxEndOnLine + BOX_MARGIN);
-            const shift = Math.max(0, minRedX - redX_ideal);
-            finalBlueX = blueX_tentative + shift;
-            finalRedX = redX_ideal + shift;
-            groupEndPosition = Math.max(
-              finalBlueX + scaledBlueWidth,
-              finalRedX + scaledRedWidth
-            );
-          } else {
-            groupEndPosition = finalBlueX + scaledBlueWidth;
-          }
-
-          if (groupEndPosition > containerWidth && finalBlueX > 0) {
-            currentY += totalRowHeight + ROW_MARGIN;
-            currentX = 0;
-            lastRedBoxEndOnLine = -Infinity;
-            finalBlueX = currentX;
-
-            if (data.redInfo) {
-              let redX_ideal =
-                finalBlueX + scaledRedOffset - scaledRedWidth / 2;
-              const minRedX = Math.max(0, lastRedBoxEndOnLine + BOX_MARGIN);
-              const shift = Math.max(0, minRedX - redX_ideal);
-              finalBlueX = finalBlueX + shift;
-              finalRedX = redX_ideal + shift;
-              groupEndPosition = Math.max(
-                finalBlueX + scaledBlueWidth,
-                finalRedX + scaledRedWidth
-              );
-            } else {
-              groupEndPosition = finalBlueX + scaledBlueWidth;
-            }
-          }
-          data.calculatedPos = { x: finalBlueX, y: currentY, redX: finalRedX };
-
-          if (data.redInfo) {
-            lastRedBoxEndOnLine = finalRedX + scaledRedWidth;
-          }
-          currentX = finalBlueX + scaledBlueWidth + BOX_MARGIN;
-        }
-
-        // DOM update loop
-        container.innerHTML = "";
-        let totalHeight = 0;
-        rectData.forEach((data) => {
-          // Only render the blue box if it's supposed to be visible
-          if (data.isBlueVisible !== false) {
-            const scaledBlueWidth = data.blueWidth * zoomLevel;
-            const blueBox = document.createElement("div");
-            blueBox.className = "box blue-box";
-            if (data.id === selectedBoxId) blueBox.classList.add("selected");
-            blueBox.style.height = `${BLUE_BOX_HEIGHT}px`;
-            blueBox.style.width = `${scaledBlueWidth}px`;
-            blueBox.style.left = `${data.calculatedPos.x}px`;
-            blueBox.style.top = `${
-              data.calculatedPos.y + RED_BOX_HEIGHT + VERTICAL_SPACING
-            }px`;
-            blueBox.style.fontSize = `${FONT_SIZE}px`;
-            blueBox.textContent = `B${data.id}`;
-            blueBox.addEventListener("click", (e) => {
-              e.stopPropagation();
-              selectBox(data.id);
-            });
-            container.appendChild(blueBox);
-          }
-
-          if (data.redInfo) {
-            const scaledRedWidth = data.redInfo.width * zoomLevel;
-            const redBox = document.createElement("div");
-            redBox.className = "box red-box";
-            if (data.id === selectedBoxId) redBox.classList.add("selected");
-            redBox.style.height = `${RED_BOX_HEIGHT}px`;
-            redBox.style.width = `${scaledRedWidth}px`;
-            redBox.style.left = `${data.calculatedPos.redX}px`;
-            redBox.style.top = `${data.calculatedPos.y}px`;
-            redBox.style.fontSize = `${FONT_SIZE}px`;
-            redBox.textContent = `R${data.id}`;
-            redBox.addEventListener("click", (e) => {
-              e.stopPropagation();
-              selectBox(data.id);
-            });
-            container.appendChild(redBox);
-          }
-
-          const currentGroupHeight = data.redInfo
-            ? totalRowHeight
-            : BLUE_BOX_HEIGHT;
-          totalHeight = Math.max(
-            totalHeight,
-            data.calculatedPos.y + currentGroupHeight
-          );
-        });
-        container.style.height = `${totalHeight}px`;
+      // 2) Links / URLs from clipboard data
+      const uri = dt.getData('text/uri-list') || dt.getData('text/plain');
+      if(uri && /^(https?:|data:)/i.test(uri.trim())){
+        addLinkCard(uri.trim(), wx, wy);
+        return;
       }
 
-      /**
-       * Handles selecting a box.
-       * @param {number} id The ID of the box to select.
-       */
-      function selectBox(id) {
-        selectedBoxId = id;
-        updateEditorPanel();
-        render(); // Re-render to show the .selected class
+      // 3) Plain text (make note)
+      const txt = dt.getData('text');
+      if(txt){
+        const pre = document.createElement('pre'); pre.textContent = txt;
+        makeCard({ title: 'Note', bodyEl: pre, kind:'text', x: wx, y: wy });
       }
+    });
 
-      /**
-       * Deselects any currently selected box.
-       */
-      function deselectBox() {
-        selectedBoxId = null;
-        editorPanel.classList.remove("visible");
-        render(); // Re-render to remove the .selected class
-      }
+    function addLinkCard(url, x, y){
+      // Try iframe first; if it fails (X-Frame-Options), still keep a link card.
+      const iframe = document.createElement('iframe');
+      iframe.referrerPolicy = 'no-referrer';
+      iframe.allow = 'autoplay; picture-in-picture; encrypted-media; clipboard-read; clipboard-write';
+      iframe.sandbox = 'allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox';
+      iframe.src = url;
 
-      /**
-       * Updates the editor panel with the data of the currently selected box.
-       */
-      function updateEditorPanel() {
-        if (selectedBoxId === null) {
-          editorPanel.classList.remove("visible");
-          return;
-        }
-        const data = rectData.find((d) => d.id === selectedBoxId);
-        if (!data) return;
+      const card = makeCard({ title: url, bodyEl: iframe, kind: 'website', x, y });
 
-        editorPanel.classList.add("visible");
-        selectedIdText.textContent = `#${data.id}`;
-        blueWidthInput.value = data.blueWidth;
-        // For red-only boxes, the blue width is tied to the red width, so disable it.
-        blueWidthInput.disabled = data.isBlueVisible === false;
+      // Add a link header button
+      const openBtn = document.createElement('a'); openBtn.textContent='Open'; openBtn.href=url; openBtn.target='_blank'; openBtn.className='btn';
+      card.querySelector('header .actions').prepend(openBtn);
 
-        if (data.redInfo) {
-          redWidthInput.value = data.redInfo.width;
-          redOffsetInput.value = data.redInfo.centerOffset;
-          redWidthInput.disabled = false;
-          // For red-only boxes, offset is fixed at center, so disable it.
-          redOffsetInput.disabled = data.isBlueVisible === false;
-        } else {
-          redWidthInput.value = "";
-          redOffsetInput.value = "";
-          redWidthInput.disabled = true;
-          redOffsetInput.disabled = true;
-        }
-      }
+      // If blocked, replace with a preview link
+      iframe.addEventListener('error', ()=> replaceWithLink(card, url));
+      setTimeout(()=>{ // heuristic: if not loaded in 2s, replace with link card
+        try { if(!iframe.contentWindow || iframe.contentDocument?.readyState==='uninitialized') replaceWithLink(card, url); } catch { /* cross-origin */ }
+      }, 2000);
+    }
 
-      // --- EVENT LISTENERS ---
+    function replaceWithLink(cardWrapper, url){
+      const content = cardWrapper.querySelector('.content');
+      content.innerHTML = '';
+      const a = document.createElement('a'); a.href=url; a.target='_blank'; a.className='link';
+      const icon = document.createElement('div'); icon.textContent='🔗';
+      const meta = document.createElement('div'); meta.className='meta';
+      const title = document.createElement('div'); title.textContent = url.replace(/^(https?:\/\/)/,'');
+      const small = document.createElement('div'); small.className='url'; small.textContent = url;
+      meta.append(title, small); a.append(icon, meta); content.append(a);
+      cardWrapper.dataset.kind = 'link';
+      const chip = cardWrapper.querySelector('.chip'); if(chip) chip.textContent = 'link';
+    }
 
-      zoomSlider.addEventListener("input", (e) => {
-        zoomLevel = parseFloat(e.target.value);
-        zoomValue.textContent = `${Math.round(zoomLevel * 100)}%`;
-        window.requestAnimationFrame(render);
-      });
+    // Keyboard helpers
+    window.addEventListener('keydown', (e)=>{
+      if(e.target.isContentEditable) return;
+      if(e.key === '+') document.getElementById('zoomIn').click();
+      if(e.key === '-') document.getElementById('zoomOut').click();
+      if(e.key === '0') document.getElementById('resetView').click();
+    });
 
-      // Editor input changes
-      blueWidthInput.addEventListener("input", () => {
-        if (selectedBoxId === null) return;
-        const data = rectData.find((d) => d.id === selectedBoxId);
-        if (data) data.blueWidth = parseInt(blueWidthInput.value, 10) || 0;
-        render();
-      });
-
-      redWidthInput.addEventListener("input", () => {
-        if (selectedBoxId === null) return;
-        const data = rectData.find((d) => d.id === selectedBoxId);
-        if (data && data.redInfo) {
-          const newWidth = parseInt(redWidthInput.value, 10) || 0;
-          data.redInfo.width = newWidth;
-          // If it's a red-only box, update blueWidth and offset to match
-          if (data.isBlueVisible === false) {
-            data.blueWidth = newWidth;
-            data.redInfo.centerOffset = newWidth / 2;
-            // Update the editor panel display as well
-            blueWidthInput.value = newWidth;
-            redOffsetInput.value = newWidth / 2;
-          }
-          render();
-        }
-      });
-
-      redOffsetInput.addEventListener("input", () => {
-        if (selectedBoxId === null) return;
-        const data = rectData.find((d) => d.id === selectedBoxId);
-        if (data && data.redInfo) {
-          data.redInfo.centerOffset = parseInt(redOffsetInput.value, 10) || 0;
-          render();
-        }
-      });
-
-      // Buttons
-      deselectBtn.addEventListener("click", deselectBox);
-      regenerateBtn.addEventListener("click", () => {
-        deselectBox(); // Deselect first
-        generateData();
-        render();
-      });
-
-      // Click on container background to deselect
-      container.addEventListener("click", deselectBox);
-
-      // Resize observer
-      const resizeObserver = new ResizeObserver(() =>
-        window.requestAnimationFrame(render)
-      );
-      resizeObserver.observe(container);
-
-      // --- INITIALIZATION ---
-      generateData();
-      window.requestAnimationFrame(render);
-    </script>
-  </body>
+    // Seed a welcome note
+    (function seed(){
+      const pre = document.createElement('pre');
+      pre.textContent = 'Drop files, images, videos, or links here.\n\n• Hold Space + drag to pan\n• Mouse wheel to zoom\n• Drag cards to rearrange\n• Click title to rename\n• Delete key removes a card';
+      makeCard({ title: 'Welcome', bodyEl: pre, kind:'text', x: 0, y: 0 });
+    })();
+  </script></body>
 </html>
