@@ -1340,57 +1340,112 @@
         class="w-full mt-12 bg-white p-8 rounded-xl shadow-sm border border-slate-200"
       >
         <h2 class="text-2xl font-black text-slate-800 mb-6 border-b pb-4">
-          Simulation Overview & Reference
+          Overview & Reference
         </h2>
         <div
           class="grid grid-cols-1 md:grid-cols-2 gap-12 prose prose-slate max-w-none text-sm text-slate-600"
         >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-12 prose prose-slate max-w-none text-sm text-slate-600">
           <div>
-            <h4 class="text-lg font-bold text-slate-800 mb-2">
-              Scope & Capabilities
-            </h4>
+            <h4 class="text-lg font-bold text-slate-800 mb-2">1. How to Use This Simulator</h4>
             <p>
-              This calculator simulates the transient response of an FRC shooter
-              system during a rapid-fire burst. It integrates electrical branch
-              circuit physics, mechanical inertia, and aerodynamic physics to
-              predict performance under real-world conditions.
+              Designing a shooter is about balancing <strong>Energy</strong> (how much power you have) with <strong>Inertia</strong> (how hard it is to change speed). Follow this workflow for the best results:
+            </p>
+            <ol class="list-decimal pl-5 space-y-2">
+              <li>
+                <strong>Target Specs:</strong> Set your goals first. How far is the goal? How high? This determines the physics requirements for the ball's flight.
+              </li>
+              <li>
+                <strong>System Configuration:</strong> Choose your motor type and quantity.
+                <ul class="list-disc pl-4 mt-1 text-slate-500 text-xs">
+                  <li><strong>Torque & Efficiency:</strong> Adding motors increases torque, which speeds up recovery. Surprisingly, adding motors often <em>reduces</em> total battery drain per shot. By sharing the load, each motor runs cooler and more efficiently, wasting less energy as heat.</li>
+                </ul>
+              </li>
+              <li>
+                <strong>Mechanical Setup:</strong> Adjust <em>Gearing</em> and <em>MOI</em> (Moment of Inertia).
+                <ul class="list-disc pl-4 mt-1 text-slate-500 text-xs">
+                  <li><strong>High MOI:</strong> Keeps speed stable during shots, but takes longer to spin up.</li>
+                  <li><strong>Low MOI:</strong> Spins up fast, but drops drastically in speed after every ball.</li>
+                </ul>
+              </li>
+              <li>
+                <strong>Burst Logic:</strong> Set how many balls you want to fire per second. If your <em>Recovery Profile</em> (the blue graph) looks like a saw-tooth wave dropping downward, your motors can't keep up with the fire rate.
+              </li>
+            </ol>
+
+            <h4 class="text-lg font-bold text-slate-800 mt-6 mb-2">2. The Physics Engine</h4>
+            <p>
+              This simulator breaks the problem into three coupled domains: Electrical, Rotational, and Trajectory.
+            </p>
+            
+            <h5 class="font-bold text-slate-700 mt-2">A. Electrical Model (DC Motor Theory)</h5>
+            <p>
+              We treat the motor and battery as a circuit. The voltage available to produce torque ($V_{eff}$) is the battery voltage minus losses from resistance ($I \cdot R$) and the motor acting as a generator ($V_{bemf}$).
+            </p>
+            <div class="bg-slate-100 p-2 rounded text-center my-2 font-mono text-xs">
+              $$V_{batt} = I \cdot R_{total} + \frac{\omega}{K_v}$$
+            </div>
+            <p>
+              <strong>The Catch:</strong> As you draw current, $V_{batt}$ drops (Voltage Sag). This simulator accounts for battery internal resistance. If you add a "Drivetrain Load," we simulate the battery sagging even further, representing a robot shooting while moving.
+            </p>
+
+            <h5 class="font-bold text-slate-700 mt-2">B. Energy Balance (The Shot)</h5>
+            <p>
+              When a ball touches the flywheel, energy is transferred. We use Conservation of Energy:
+            </p>
+            <div class="bg-slate-100 p-2 rounded text-center my-2 font-mono text-xs">
+              $$E_{sys_{final}} = E_{sys_{initial}} - \frac{E_{ball}}{\eta}$$
+            </div>
+            <p>
+              The flywheel loses kinetic energy ($\frac{1}{2} I \omega^2$) equal to the kinetic energy gained by the ball (both linear and rotational), divided by an efficiency factor ($\eta$). This is why the RPM drops instantly when a ball is fired.
+            </p>
+          </div>
+
+          <div>
+            <h4 class="text-lg font-bold text-slate-800 mb-2">3. Trajectory Physics</h4>
+            <p>
+              Once the ball leaves the shooter, it is subject to:
             </p>
             <ul class="list-disc pl-5 space-y-1">
-              <li>
-                <strong>Variable Voltage:</strong> Simulates battery sag.
-                Voltage drop across wires and motor windings is calculated
-                dynamically ($V_{eff} = V_{bus} - I \cdot R_{total}$).
-              </li>
-              <li>
-                <strong>Feasibility Checks (v6.0):</strong> Validates that the
-                requested MOI is physically obtainable with the specified
-                flywheel dimensions.
-              </li>
-              <li>
-                <strong>Headroom Analysis:</strong> Calculates "Control
-                Authority" (Duty Cycle) to ensure the PID loop has voltage
-                overhead to recover speed.
-              </li>
+              <li><strong>Gravity:</strong> Pulls the ball down ($9.81 m/s^2$).</li>
+              <li><strong>Air Drag:</strong> Air resistance slows the ball down proportional to velocity squared ($F_d \propto v^2$).</li>
+              <li><strong>Magnus Effect (Lift):</strong> The backspin generated by the shooter creates a pressure difference (lift force). This flattens the trajectory, allowing the ball to travel straighter for longer.</li>
             </ul>
-          </div>
-          <div>
-            <h4 class="text-lg font-bold text-slate-800 mb-2">
-              Outputs Explained
-            </h4>
-            <ul class="list-disc pl-5 space-y-1">
+
+            <h4 class="text-lg font-bold text-slate-800 mt-6 mb-2">4. Assumptions & Limitations</h4>
+            <p>
+              This simulator uses physics models, but real life is messy. Here is what is taken into account vs. what you still need to think about.
+            </p>
+            
+            <div class="bg-amber-50 border border-amber-200 rounded p-3 my-2">
+              <span class="font-bold text-amber-700 uppercase text-xs tracking-wide">Included in Math</span>
+              <ul class="list-disc pl-4 mt-1 text-xs space-y-1">
+                 <li><strong>Voltage Sag:</strong> Battery voltage drops as Amps increase.</li>
+                 <li><strong>Joule Heating:</strong> Motors get hot ($I^2R$). Hot motors lose efficiency (not modeled here, but the heat energy is tracked).</li>
+                 <li><strong>Fluid Dynamics:</strong> Drag and Lift coefficients based on ball spin.</li>
+                 <li><strong>Friction:</strong> Mechanical drag in bearings/belts.</li>
+              </ul>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded p-3 my-2">
+              <span class="font-bold text-slate-600 uppercase text-xs tracking-wide">Not Included (The "Real World" Gap)</span>
+              <ul class="list-disc pl-4 mt-1 text-xs space-y-1">
+                 <li><strong>Ball Compression Variation:</strong> Old balls are squishy; new balls are firm. This affects exit velocity efficiency significantly.</li>
+                 <li><strong>Backlash & Vibration:</strong> Mechanical looseness can cause shot inconsistency not shown here.</li>
+                 <li><strong>Feeding Jamming:</strong> We assume perfect timing (balls/sec). In reality, feeder mechanisms are often the bottleneck.</li>
+              </ul>
+            </div>
+
+            <h4 class="text-lg font-bold text-slate-800 mt-6 mb-2">5. Interpreting the Outputs</h4>
+            <ul class="list-disc pl-5 space-y-2">
               <li>
-                <strong>Overall Status:</strong> A GO/NO-GO summary. Red
-                indicates critical failures (e.g., Impossible Geometry, Breaker
-                Trip).
+                <strong>Control Authority:</strong> This is your "Safety Margin." If this is 100%, your motor is at max voltage just to keep spinning. You want this below 80% so the motor has "reserve power" to recover RPM after a shot.
               </li>
               <li>
-                <strong>Match Consumption:</strong> Total battery drain
-                (Amp-Hours) for a 2.5 min match, accounting for Idle time and
-                Burst usage.
+                <strong>Breakeven Time:</strong> Idling uses power. Spinning up takes power. If you are waiting longer than the breakeven time between shots, it saves energy to turn the shooter <em>off</em> rather than keeping it idling.
               </li>
               <li>
-                <strong>Control Authority:</strong> < 80% is ideal. > 90% means
-                the motor is saturated.
+                <strong>Spin Up Time:</strong> Time to go from 0 to Target. If this is > 2 seconds, your driver will complain that the robot feels "sluggish" waiting to shoot.
               </li>
             </ul>
           </div>
