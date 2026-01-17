@@ -1,266 +1,1374 @@
-<!DOCTYPE html><html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Infinite Drop Canvas</title>
-  <style>
-    :root { --bg: #0b0f14; --panel: #121821; --ink: #e9f0f6; --muted:#9fb3c8; --accent:#60a5fa; }
-    * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
-    body { background: radial-gradient(1200px 800px at 70% 10%, #0f1622 0%, #0b0f14 40%, #080b10 100%); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; overflow: hidden; }/* Toolbar */
-.toolbar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display:flex; gap:8px; background: color-mix(in lab, var(--panel) 92%, transparent); backdrop-filter: blur(8px); border: 1px solid #1e2a3a; padding:8px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); align-items: center; z-index: 3; }
-.toolbar button { appearance:none; border:1px solid #263244; background:#0f1520; color:var(--ink); padding:8px 10px; border-radius:12px; cursor:pointer; font-weight:600; min-width:36px; }
-.toolbar button:hover { background:#131b29; }
-.toolbar .kbd { color:var(--muted); font-size:12px; margin-left:4px; }
-.badge { padding:4px 8px; background:#0e1a2a; border:1px solid #203149; border-radius:10px; color:var(--muted); }
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FRC Shooter Burst Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [
+            ["$", "$"],
+            ["\\(", "\\)"],
+          ],
+          displayMath: [
+            ["$$", "$$"],
+            ["\\[", "\\]"],
+          ],
+        },
+        svg: { fontCache: "global" },
+      };
+    </script>
+    <script
+      type="text/javascript"
+      id="MathJax-script"
+      async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    ></script>
+    <style>
+      body {
+        background-color: #f1f5f9;
+      }
+      canvas {
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        cursor: crosshair;
+      }
+      .input-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .input-row input[type="number"],
+      .input-row select {
+        width: 85px;
+        font-size: 0.75rem;
+        padding: 1px 3px;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        background: white;
+      }
+      .slider-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+        margin-bottom: 1px;
+      }
+      input[type="range"] {
+        flex-grow: 1;
+        height: 4px;
+        background: #cbd5e1;
+        border-radius: 5px;
+        appearance: none;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        background: #3b82f6;
+        border-radius: 50%;
+      }
+      .sticky-canvas {
+        position: sticky;
+        top: 1.5rem;
+      }
+      .control-card {
+        background: white;
+        padding: 0.75rem;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+      }
+      .designer-box {
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        padding: 8px;
+        border-radius: 6px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body class="p-4 md:p-6 lg:p-10">
+    <div class="max-w-[1600px] mx-auto">
+      <header
+        class="mb-8 border-b border-slate-200 pb-4 flex justify-between items-end"
+      >
+        <div>
+          <h1 class="text-3xl font-black text-slate-900 tracking-tight">
+            FRC SHOOTER ANALYTICS <span class="text-blue-600">v5.2</span>
+          </h1>
+          <p class="text-slate-500 font-medium italic">
+            High-Fidelity Physics: Variable Slip Efficiency
+          </p>
+        </div>
+        <div class="text-right hidden md:block">
+          <span
+            class="text-[10px] font-bold text-slate-400 uppercase tracking-widest"
+            >Recommended Setup</span
+          >
+          <div class="text-xs font-bold text-blue-600">
+            Kraken X60 FOC @ 12.0V
+          </div>
+        </div>
+      </header>
 
-/* World (infinite plane) */
-.viewport { position: absolute; inset: 0; overflow: hidden; cursor: grab; }
-.viewport.grabbing { cursor: grabbing; }
-.grid { position:absolute; inset:0; background-image: radial-gradient(#1c2736 1px, transparent 0), radial-gradient(#122032 1px, transparent 0); background-size: 32px 32px, 160px 160px; background-position: 0 0, 0 0; pointer-events:none; z-index: 0; }
-.world { position:absolute; transform-origin: 0 0; will-change: transform; z-index: 1; }
+      <div class="flex flex-col lg:flex-row gap-8">
+        <!-- LEFT COLUMN: CONTROLS -->
+        <div class="w-full lg:w-1/3 space-y-4">
+          <h2
+            class="text-sm font-black text-slate-400 uppercase tracking-widest"
+          >
+            System Configuration
+          </h2>
 
-/* Cards */
-.item { position:absolute; transform: translate(-50%, -50%); user-select:none; -webkit-user-drag:none; }
-.card { background: #0f1520; border:1px solid #233249; border-radius: 16px; box-shadow: 0 12px 28px rgba(0,0,0,.45); overflow:hidden; min-width: 220px; max-width: 520px; }
-.card header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-bottom: 1px solid #1b2940; background: linear-gradient(180deg, #0f1726, #0c1320); }
-.card header .title { color: var(--muted); font-weight: 600; white-space: nowrap; overflow:hidden; text-overflow:ellipsis; }
-.card header .actions { display:flex; gap:6px; }
-.chip { font-size: 11px; padding: 3px 6px; border:1px solid #2a3a51; border-radius: 999px; color: #9fb3c8; background:#101a29; }
-.btn { background:#0f1520; border:1px solid #2a3a51; border-radius:10px; color:var(--muted); padding:6px 8px; cursor:pointer; }
-.btn:hover { background:#131b25; }
-.content { background:#0a0f18; }
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-3">
+            <!-- Shooter Mechanics -->
+            <div class="control-card bg-indigo-50 border-indigo-100">
+              <h3 class="text-[10px] font-bold text-indigo-600 uppercase mb-2">
+                Shooter Architecture
+              </h3>
+              <div class="space-y-3">
+                <div>
+                  <div class="slider-label">Type</div>
+                  <div class="input-row">
+                    <select id="shooterType" class="w-full">
+                      <option value="hood">Static Hood (Backspin)</option>
+                      <option value="dual">Dual Flywheel (Variable)</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <div class="slider-label">Velocity Efficiency</div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="effVelocity"
+                      min="0.1"
+                      max="1.0"
+                      step="0.05"
+                      value="0.5"
+                    />
+                    <input type="number" id="effVelocityNum" step="0.05" />
+                  </div>
+                  <p class="text-[9px] text-indigo-400 mt-1 italic">
+                    Ball Speed vs Surface Speed (Slip Losses)
+                  </p>
+                </div>
+                <div id="ratioControl" class="hidden">
+                  <div class="slider-label">Top/Bottom Speed Ratio</div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="ratio"
+                      min="0"
+                      max="1.5"
+                      step="0.05"
+                      value="0.75"
+                    />
+                    <input type="number" id="ratioNum" step="0.05" />
+                  </div>
+                  <p class="text-[9px] text-indigo-400 mt-1 italic">
+                    Ratio 1.0 = Knuckleball. Ratio < 1 = Backspin.
+                  </p>
+                </div>
+              </div>
+            </div>
 
-.item[draggable="true"] { cursor: grab; }
-.item.dragging { opacity: .85; cursor: grabbing; }
+            <!-- Power System -->
+            <div class="control-card border-blue-200 bg-blue-50">
+              <h3 class="text-[10px] font-bold text-blue-600 uppercase mb-2">
+                Power System (Per Motor)
+              </h3>
+              <div class="space-y-3">
+                <div>
+                  <div class="slider-label">Motor Model</div>
+                  <div class="input-row">
+                    <select id="motorPreset" class="w-full">
+                      <option value="kraken_foc" selected>
+                        Kraken X60 (FOC)
+                      </option>
+                      <option value="kraken">Kraken X60</option>
+                      <option value="falcon_foc">Falcon 500 (FOC)</option>
+                      <option value="falcon">Falcon 500</option>
+                      <option value="vortex">NEO Vortex</option>
+                      <option value="neo">NEO v1.1</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <div class="slider-label">Num Motors</div>
+                    <input
+                      type="number"
+                      id="motorCountNum"
+                      class="w-full p-1 text-xs border rounded"
+                      value="1"
+                    />
+                    <input
+                      type="range"
+                      id="motorCount"
+                      min="1"
+                      max="6"
+                      step="1"
+                      value="3"
+                      class="hidden"
+                    />
+                  </div>
+                  <div>
+                    <div class="slider-label">Stator Limit (A)</div>
+                    <input
+                      type="number"
+                      id="currentLimitNum"
+                      class="w-full p-1 text-xs border rounded"
+                      value="10"
+                    />
+                    <input
+                      type="range"
+                      id="currentLimit"
+                      min="10"
+                      max="120"
+                      step="5"
+                      value="10"
+                      class="hidden"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div class="slider-label">Gearing (Ratio : 1)</div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="gearRatio"
+                      min="0.1"
+                      max="10"
+                      step="0.1"
+                      value="1.0"
+                    />
+                    <input type="number" id="gearRatioNum" step="0.1" />
+                  </div>
+                </div>
+              </div>
+            </div>
 
-/* Content types */
-.content pre { margin:0; padding:12px 14px; max-height: 360px; overflow:auto; color:#dbe8f5; white-space: pre-wrap; }
-.content img { display:block; max-width: 520px; height:auto; }
-.content video, .content iframe { display:block; width: 520px; max-width: 90vw; height: 300px; background:#000; border:0; }
-.content .link { display:flex; align-items:center; gap:10px; padding:12px; text-decoration:none; color: var(--ink); }
-.content .link .meta { display:flex; flex-direction:column; gap:2px; }
-.content .link .url { color: var(--muted); font-size: 12px; }
-.ghost { position:fixed; inset:10px; pointer-events:none; display:flex; align-items:center; justify-content:center; border:2px dashed #2a3d58; color:#9fb3c8; background:rgba(8,14,22,.5); border-radius:16px; opacity:0; transition:opacity .2s; z-index:2; }
-.ghost.show { opacity:1; }
+            <!-- Mechanicals & Designer -->
+            <div class="control-card">
+              <h3 class="text-[10px] font-bold text-slate-400 uppercase mb-2">
+                Mechanical Setup
+              </h3>
+              <div class="space-y-2">
+                <div>
+                  <div class="slider-label">Total System MOI (kg·m²)</div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="moi"
+                      min="0.0005"
+                      max="0.05"
+                      step="0.0005"
+                      value="0.003"
+                    />
+                    <input type="number" id="moiNum" step="0.0001" />
+                  </div>
+                </div>
 
-.hint { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); color: var(--muted); background: rgba(12,20,32,.8); border:1px solid #21324a; padding:6px 10px; border-radius:12px; z-index:3; }
+                <!-- Flywheel Designer -->
+                <div class="designer-box">
+                  <h4
+                    class="text-[9px] font-bold text-slate-500 uppercase mb-1"
+                  >
+                    Flywheel Designer (Annulus)
+                  </h4>
+                  <div class="grid grid-cols-2 gap-2 mb-2">
+                    <div>
+                      <div class="slider-label">Max OD (m)</div>
+                      <input
+                        type="number"
+                        id="designOD"
+                        value="0.20"
+                        step="0.01"
+                        class="w-full p-1 text-xs border rounded"
+                      />
+                    </div>
+                    <div>
+                      <div class="slider-label">Width (mm)</div>
+                      <input
+                        type="number"
+                        id="designWidth"
+                        value="25"
+                        step="1"
+                        class="w-full p-1 text-xs border rounded"
+                      />
+                    </div>
+                  </div>
+                  <div class="mb-2">
+                    <div class="slider-label">Material</div>
+                    <select
+                      id="designMat"
+                      class="w-full text-xs p-1 border rounded"
+                    >
+                      <option value="steel">Steel (7850 kg/m³)</option>
+                      <option value="aluminum">Aluminum (2700 kg/m³)</option>
+                    </select>
+                  </div>
+                  <div
+                    class="text-[10px] text-slate-700 font-mono bg-white p-2 rounded border border-slate-200"
+                  >
+                    <div>
+                      Mass Needed:
+                      <span id="calcMass" class="font-bold">-</span> kg
+                    </div>
+                    <div>
+                      Inner ID: <span id="calcID" class="font-bold">-</span> m
+                    </div>
+                  </div>
+                </div>
 
-  </style>
-</head>
-<body>
-  <div class="toolbar" role="toolbar" aria-label="Canvas controls">
-    <button id="zoomOut" title="Zoom out (−)">−</button>
-    <div class="badge" id="zoomDisplay">100%</div>
-    <button id="zoomIn" title="Zoom in (+)">+</button>
-    <button id="resetView" title="Center & reset (0)">Reset</button>
-    <span class="badge">Tip: Hold <b>Space</b> to pan</span>
-  </div>  <div class="viewport" id="viewport" aria-label="Infinite canvas" tabindex="0">
-    <div class="grid"></div>
-    <div class="world" id="world" aria-live="polite"></div>
-    <div class="ghost" id="ghost">Drop files, images, videos, or links</div>
-  </div>  <div class="hint">Drop: images, videos, text files, or URLs (websites & links). Click card title to rename. Delete key removes selection.</div>  <script>
-    // --- Pan / Zoom world ---
-    const viewport = document.getElementById('viewport');
-    const world = document.getElementById('world');
-    const zoomDisplay = document.getElementById('zoomDisplay');
-    const ghost = document.getElementById('ghost');
+                <div class="mt-4 grid grid-cols-2 gap-2">
+                  <div>
+                    <div class="slider-label">Initial RPM</div>
+                    <div class="input-row">
+                      <input
+                        type="range"
+                        id="initialRpm"
+                        min="0"
+                        max="12000"
+                        step="100"
+                        value="0"
+                      />
+                      <input type="number" id="initialRpmNum" step="10" />
+                    </div>
+                  </div>
+                  <div>
+                    <div class="slider-label">Target RPM</div>
+                    <div class="input-row">
+                      <input
+                        type="range"
+                        id="targetRpm"
+                        min="500"
+                        max="12000"
+                        step="10"
+                        value="3940"
+                      />
+                      <input type="number" id="targetRpmNum" step="10" />
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="slider-label">Launch Angle (°)</div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="angle"
+                      min="5"
+                      max="85"
+                      step="1"
+                      value="55"
+                    />
+                    <input type="number" id="angleNum" step="1" />
+                  </div>
+                </div>
+              </div>
+            </div>
 
-    let state = { scale: 1, x: window.innerWidth/2, y: window.innerHeight/2 };
-    let isPanning = false, panStart = null;
-    let spaceHeld = false;
+            <!-- Burst Logic -->
+            <div class="control-card bg-orange-50 border-orange-100">
+              <h3 class="text-[10px] font-bold text-orange-600 uppercase mb-2">
+                Burst Logic
+              </h3>
+              <div class="space-y-2">
+                <div>
+                  <div class="slider-label">Burst Size (Balls)</div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="burstCount"
+                      min="1"
+                      max="150"
+                      step="1"
+                      value="80"
+                    />
+                    <input type="number" id="burstCountNum" step="1" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <div class="slider-label">Balls/Sec</div>
+                    <input
+                      type="number"
+                      id="bpsNum"
+                      class="w-full p-1 text-xs border rounded"
+                    />
+                    <input
+                      type="range"
+                      id="bps"
+                      min="1"
+                      max="30"
+                      step="0.5"
+                      value="15"
+                      class="hidden"
+                    />
+                  </div>
+                  <div>
+                    <div class="slider-label">Ball Mass (kg)</div>
+                    <input
+                      type="number"
+                      id="ballMassNum"
+                      class="w-full p-1 text-xs border rounded"
+                    />
+                    <input
+                      type="range"
+                      id="ballMass"
+                      min="0.05"
+                      max="2.0"
+                      step="0.01"
+                      value="0.215"
+                      class="hidden"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div class="slider-label">Ball Diameter (m)</div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="ballDia"
+                      min="0.05"
+                      max="0.5"
+                      step="0.01"
+                      value="0.15"
+                    />
+                    <input type="number" id="ballDiaNum" step="0.01" />
+                  </div>
+                </div>
+              </div>
+            </div>
 
-    function applyTransform(){
-      world.style.transform = `translate(${state.x}px, ${state.y}px) scale(${state.scale})`;
-      zoomDisplay.textContent = Math.round(state.scale*100)+'%';
-    }
+            <!-- Target Specs -->
+            <div class="control-card bg-emerald-50 border-emerald-100">
+              <h3 class="text-[10px] font-bold text-emerald-600 uppercase mb-2">
+                Target Specs
+              </h3>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <div class="slider-label">Dist (m)</div>
+                  <input
+                    type="number"
+                    id="targetXNum"
+                    class="w-full p-1 text-xs border rounded"
+                  />
+                  <input
+                    type="range"
+                    id="targetX"
+                    min="1"
+                    max="15"
+                    step="0.1"
+                    value="6.0"
+                    class="hidden"
+                  />
+                </div>
+                <div>
+                  <div class="slider-label">Height (m)</div>
+                  <input
+                    type="number"
+                    id="targetYNum"
+                    class="w-full p-1 text-xs border rounded"
+                  />
+                  <input
+                    type="range"
+                    id="targetY"
+                    min="0.5"
+                    max="5"
+                    step="0.05"
+                    value="1.4"
+                    class="hidden"
+                  />
+                </div>
+                <div class="col-span-2">
+                  <div class="slider-label">Hoop Dia (m)</div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="hoopDia"
+                      min="0.1"
+                      max="2.0"
+                      step="0.05"
+                      value="1.0"
+                    />
+                    <input type="number" id="hoopDiaNum" step="0.01" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-    function zoomAt(cx, cy, factor){
-      const prev = state.scale; const next = Math.min(4, Math.max(0.2, prev*factor));
-      const rect = viewport.getBoundingClientRect();
-      const dx = cx - rect.left - state.x;
-      const dy = cy - rect.top - state.y;
-      state.x -= (dx/prev - dx/next);
-      state.y -= (dy/prev - dy/next);
-      state.scale = next; applyTransform();
-    }
+        <!-- RIGHT COLUMN: STICKY VISUALIZATION -->
+        <div class="w-full lg:w-2/3">
+          <div class="sticky-canvas">
+            <div class="flex justify-between items-center mb-2 px-2">
+              <span
+                class="text-[10px] font-bold text-slate-400 tracking-widest uppercase"
+                >Burst Trajectory & Recovery Profile</span
+              >
+              <div
+                id="status-chip"
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600"
+              >
+                IDLE
+              </div>
+            </div>
+            <canvas
+              id="mainCanvas"
+              width="1000"
+              height="600"
+              class="w-full"
+            ></canvas>
 
-    applyTransform();
+            <!-- EXPANDED STATS GRID -->
+            <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div
+                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+              >
+                <div
+                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                >
+                  Spin Up Time
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-blue-600"
+                  id="stat-spin-up"
+                >
+                  -
+                </div>
+              </div>
+              <div
+                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+              >
+                <div
+                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                >
+                  Success Rate
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-emerald-600"
+                  id="stat-hits"
+                >
+                  -
+                </div>
+              </div>
+              <div
+                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+              >
+                <div
+                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                >
+                  Peak Current
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-red-600"
+                  id="stat-peak-i"
+                >
+                  -
+                </div>
+              </div>
+              <div
+                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+              >
+                <div
+                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                >
+                  Total Amp-Sec
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-slate-800"
+                  id="stat-eff-i"
+                >
+                  -
+                </div>
+              </div>
+              <div
+                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+              >
+                <div
+                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                >
+                  Ball Spin
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-indigo-600"
+                  id="stat-spin"
+                >
+                  -
+                </div>
+              </div>
+              <div
+                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+              >
+                <div
+                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                >
+                  Spin Energy
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-blue-600"
+                  id="stat-spin-e"
+                >
+                  -
+                </div>
+              </div>
+              <div
+                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+              >
+                <div
+                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                >
+                  Lowest RPM
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-slate-800"
+                  id="stat-min-e"
+                >
+                  -
+                </div>
+              </div>
+              <div
+                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+              >
+                <div
+                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                >
+                  Exit Velocity
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-slate-800"
+                  id="stat-exit-v"
+                >
+                  -
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-    viewport.addEventListener('wheel', (e)=>{
-      if (e.ctrlKey) return; // let browser zoom on Ctrl+Wheel
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.1 : 0.9; zoomAt(e.clientX, e.clientY, factor);
-    }, { passive:false });
+      <!-- FULL WIDTH BOTTOM: DOCUMENTATION -->
+      <div
+        class="w-full mt-12 bg-white p-8 rounded-xl shadow-sm border border-slate-200"
+      >
+        <h2 class="text-2xl font-black text-slate-800 mb-6 border-b pb-4">
+          Simulation Overview & Reference
+        </h2>
+        <div
+          class="grid grid-cols-1 md:grid-cols-2 gap-12 prose prose-slate max-w-none text-sm text-slate-600"
+        >
+          <div>
+            <h4 class="text-lg font-bold text-slate-800 mb-2">
+              Scope & Capabilities
+            </h4>
+            <p>
+              This calculator simulates the transient response of an FRC shooter
+              system during a rapid-fire burst. It integrates electrical,
+              mechanical, and aerodynamic physics to predict trajectory
+              consistency and power requirements.
+            </p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>
+                <strong>Motor Dynamics:</strong> Uses CTR Electronics data
+                (Stall Torque, Free Speed, $k_t$) to model torque recovery.
+              </li>
+              <li>
+                <strong>Aerodynamics:</strong> Includes Drag ($F_d \propto v^2$)
+                and Magnus Lift ($F_L \propto v \times \omega$) to simulate
+                realistic flight paths.
+              </li>
+              <li>
+                <strong>Energy Balance:</strong> Accounts for energy lost to
+                both linear velocity and rotational spin ($E_{trans} +
+                E_{rot}$).
+              </li>
+              <li>
+                <strong>Collision Detection:</strong> Checks if the ball
+                (considering its physical diameter) passes through the hoop
+                plane.
+              </li>
+            </ul>
 
-    function startPan(e){ isPanning = true; panStart = { x:e.clientX, y:e.clientY, sx:state.x, sy:state.y }; viewport.classList.add('grabbing'); }
-    function movePan(e){ if(!isPanning) return; const dx=e.clientX-panStart.x, dy=e.clientY-panStart.y; state.x = panStart.sx + dx; state.y = panStart.sy + dy; applyTransform(); }
-    function endPan(){ isPanning=false; viewport.classList.remove('grabbing'); }
+            <h4 class="text-lg font-bold text-slate-800 mb-2 mt-4">
+              Inputs & Assumptions
+            </h4>
+            <p><strong>Inputs:</strong></p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>
+                <strong>System MOI:</strong> Total inertia at the shooter shaft
+                (flywheel + gears + motor rotor). Use the
+                <em>Flywheel Designer</em> to estimate this for a specific ring
+                mass.
+              </li>
+              <li>
+                <strong>Velocity Efficiency:</strong> User-configurable (default
+                50%). Represents the ratio of surface speed to actual ball exit
+                speed due to slip, compression, and friction.
+              </li>
+              <li>
+                <strong>Energy Efficiency:</strong> Assumed $\eta_{energy}=85\%$
+                (total system losses including heat/vibration).
+              </li>
+              <li>
+                <strong>Drag/Lift:</strong> Assumes $C_d \approx 0.4$ and $C_L
+                \approx 0.0004$ for standard foam balls.
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="text-lg font-bold text-slate-800 mb-2">
+              Outputs Explained
+            </h4>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>
+                <strong>Spin Up Time:</strong> Time to accelerate from
+                <em>Initial RPM</em> to <em>Target RPM</em>.
+              </li>
+              <li>
+                <strong>Success Rate:</strong> Percentage of balls in the burst
+                that physically clear the hoop diameter.
+              </li>
+              <li>
+                <strong>Peak Current:</strong> Max instantaneous current drawn
+                by all motors (useful for breaker sizing).
+              </li>
+              <li>
+                <strong>Total Amp-Sec:</strong> Cumulative current consumption
+                (heat load/battery drain).
+              </li>
+              <li>
+                <strong>Recovery Profile:</strong> The graph shows RPM drops
+                (blue) and current spikes (red) for each shot.
+              </li>
+            </ul>
 
-    viewport.addEventListener('pointerdown', (e)=>{ if(spaceHeld) startPan(e); });
-    window.addEventListener('pointermove', movePan);
-    window.addEventListener('pointerup', endPan);
+            <h4 class="text-lg font-bold text-slate-800 mb-2 mt-4">
+              How to Use
+            </h4>
+            <ol class="list-decimal pl-5 space-y-1">
+              <li>
+                <strong>Configure Motors:</strong> Select your motor type and
+                gearing.
+              </li>
+              <li>
+                <strong>Design Flywheel:</strong> Use the designer to find a
+                realistic Mass/MOI combo.
+              </li>
+              <li>
+                <strong>Set Target:</strong> Input field geometry and desired
+                ball speed (Target RPM).
+              </li>
+              <li>
+                <strong>Simulate Burst:</strong> Adjust <em>Balls/Sec</em> to
+                test recovery. If the RPM graph droops and doesn't recover,
+                increase torque (more motors) or MOI.
+              </li>
+            </ol>
+            <p class="mt-2 italic text-xs">
+              Note: This model assumes a constant 12V supply. Voltage sag is not
+              simulated.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
 
-    window.addEventListener('keydown', (e)=>{ if(e.code==='Space'){ spaceHeld=true; } });
-    window.addEventListener('keyup', (e)=>{ if(e.code==='Space'){ spaceHeld=false; endPan(); } });
+    <script>
+      const canvas = document.getElementById("mainCanvas");
+      const ctx = canvas.getContext("2d");
 
-    // Toolbar
-    document.getElementById('zoomIn').onclick = ()=> zoomAt(innerWidth/2, innerHeight/2, 1.15);
-    document.getElementById('zoomOut').onclick = ()=> zoomAt(innerWidth/2, innerHeight/2, 0.85);
-    document.getElementById('resetView').onclick = ()=>{ state.scale=1; state.x=innerWidth/2; state.y=innerHeight/2; applyTransform(); };
+      // Physics Constants
+      const GRAVITY = 9.81;
+      const AIR_DENSITY = 1.225; // kg/m^3
+      const DRAG_COEFFICIENT = 0.4; // Rough sphere/foam ball
 
-    // --- Items (cards) ---
-    let idSeq = 1; let selected = null;
+      // Decoupled Efficiencies
+      const ETA_E = 0.85; // Energy Extraction Efficiency (Heat/Vibe losses)
 
-    function makeCard({title, bodyEl, kind, x=0, y=0}){
-      const wrapper = document.createElement('div');
-      wrapper.className = 'item';
-      wrapper.dataset.kind = kind; wrapper.dataset.id = idSeq++;
-      wrapper.style.left = x+'px'; wrapper.style.top = y+'px';
-      wrapper.setAttribute('draggable','true');
+      const GEARBOX_EFF = 0.9;
+      const PIXELS_PER_METER = 50;
+      const WHEEL_RADIUS = 0.0508;
+      const LIFT_COEFFICIENT = 0.0004;
 
-      const card = document.createElement('div'); card.className='card';
-      const header = document.createElement('header');
-      const hTitle = document.createElement('div'); hTitle.className='title'; hTitle.contentEditable = 'true'; hTitle.spellcheck=false; hTitle.textContent = title || kind.toUpperCase();
-      hTitle.addEventListener('focus', ()=> document.execCommand('selectAll', false, null));
-      hTitle.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); hTitle.blur(); } });
-      const actions = document.createElement('div'); actions.className='actions';
-      const chip = document.createElement('span'); chip.className='chip'; chip.textContent = kind;
-      const close = document.createElement('button'); close.className='btn'; close.title='Delete'; close.textContent='✕';
-      close.onclick = ()=> wrapper.remove();
-      actions.append(chip, close);
-      header.append(hTitle, actions);
+      // Data from CTR Report (Page 8)
+      const MOTOR_DATA = {
+        kraken_foc: { kt: 0.01981, stall: 9.36, free: 6000, peakEff: 0.842 },
+        kraken: { kt: 0.01926, stall: 7.16, free: 6000, peakEff: 0.856 },
+        falcon_foc: { kt: 0.01833, stall: 7.27, free: 6380, peakEff: 0.835 },
+        falcon: { kt: 0.01817, stall: 5.34, free: 6380, peakEff: 0.839 },
+        vortex: { kt: 0.01546, stall: 5.96, free: 6700, peakEff: 0.726 },
+        neo: { kt: 0.01957, stall: 4.2, free: 5676, peakEff: 0.841 },
+      };
 
-      const content = document.createElement('div'); content.className='content';
-      content.appendChild(bodyEl);
+      const ids = [
+        "ballMass",
+        "motorCount",
+        "gearRatio",
+        "moi",
+        "targetRpm",
+        "initialRpm",
+        "angle",
+        "bps",
+        "targetX",
+        "targetY",
+        "hoopDia",
+        "currentLimit",
+        "burstCount",
+        "ballDia",
+        "ratio",
+        "designOD",
+        "designWidth",
+        "effVelocity",
+      ];
 
-      card.append(header, content);
-      wrapper.appendChild(card);
-      world.appendChild(wrapper);
+      function syncInputs() {
+        ids.forEach((id) => {
+          const slider = document.getElementById(id);
+          const num = document.getElementById(id + "Num");
+          if (!slider && num) {
+            num.oninput = () => simulate();
+            return;
+          }
+          if (!slider) return;
 
-      // Drag within world
-      wrapper.addEventListener('dragstart', (e)=>{
-        selected = wrapper; wrapper.classList.add('dragging');
-        e.dataTransfer.setDragImage(new Image(),0,0);
-        wrapper.dataset.dragOffsetX = (e.clientX - wrapper.getBoundingClientRect().left);
-        wrapper.dataset.dragOffsetY = (e.clientY - wrapper.getBoundingClientRect().top);
-      });
-
-      window.addEventListener('dragover', (e)=>{ if(selected===wrapper){ e.preventDefault(); const rect=viewport.getBoundingClientRect(); const wx=(e.clientX-rect.left - state.x)/state.scale; const wy=(e.clientY-rect.top - state.y)/state.scale; wrapper.style.left = wx + 'px'; wrapper.style.top = wy + 'px'; }});
-      window.addEventListener('drop', ()=>{ wrapper.classList.remove('dragging'); selected=null; });
-
-      // Keyboard delete when focused
-      wrapper.tabIndex = 0; wrapper.addEventListener('keydown', (e)=>{ if(e.key==='Delete'){ wrapper.remove(); }});
-
-      return wrapper;
-    }
-
-    // --- Drop handling ---
-    function showGhost(show){ ghost.classList.toggle('show', !!show); }
-
-    window.addEventListener('dragenter', (e)=>{ showGhost(true); });
-    window.addEventListener('dragover', (e)=>{ e.preventDefault(); showGhost(true); });
-    window.addEventListener('dragleave', (e)=>{ if(e.target===document || e.relatedTarget==null) showGhost(false); });
-
-    window.addEventListener('drop', async (e)=>{
-      e.preventDefault(); showGhost(false);
-      const rect = viewport.getBoundingClientRect();
-      const wx = (e.clientX - rect.left - state.x)/state.scale;
-      const wy = (e.clientY - rect.top - state.y)/state.scale;
-
-      const dt = e.dataTransfer;
-      // 1) Files
-      const files = [...(dt.files || [])];
-      if(files.length){
-        for(const file of files){
-          if(file.type.startsWith('image/')){
-            const url = URL.createObjectURL(file);
-            const img = new Image(); img.src=url; img.onload=()=> URL.revokeObjectURL(url);
-            makeCard({ title: file.name, bodyEl: img, kind:'image', x: wx, y: wy });
-          } else if(file.type.startsWith('video/')){
-            const url = URL.createObjectURL(file);
-            const video = document.createElement('video'); video.src=url; video.controls = true; video.playsInline = true;
-            makeCard({ title: file.name, bodyEl: video, kind:'video', x: wx, y: wy });
-          } else if(file.type.startsWith('text/') || /\.(md|txt|csv|json|log)$/i.test(file.name)){
-            const txt = await file.text();
-            const pre = document.createElement('pre'); pre.textContent = txt.slice(0, 80000);
-            makeCard({ title: file.name, bodyEl: pre, kind:'text', x: wx, y: wy });
-          } else if(/\.(htm|html)$/i.test(file.name)){
-            const html = await file.text();
-            const iframe = document.createElement('iframe');
-            const blob = new Blob([html], {type: 'text/html'}); const url = URL.createObjectURL(blob);
-            iframe.src = url; makeCard({ title: file.name, bodyEl: iframe, kind:'website', x: wx, y: wy });
+          if (num) {
+            num.value = slider.value;
+            slider.oninput = () => {
+              num.value = slider.value;
+              simulate();
+            };
+            num.oninput = () => {
+              slider.value = num.value;
+              simulate();
+            };
           } else {
-            // Unknown types -> link-like card
-            const pre = document.createElement('pre'); pre.textContent = `Unsupported file type: ${file.type || 'unknown'}`;
-            makeCard({ title: file.name, bodyEl: pre, kind:'file', x: wx, y: wy });
+            slider.oninput = () => simulate();
+          }
+        });
+        document.getElementById("motorPreset").onchange = simulate;
+        document.getElementById("designMat").onchange = simulate;
+        document.getElementById("shooterType").onchange = (e) => {
+          const ratioDiv = document.getElementById("ratioControl");
+          if (e.target.value === "dual") {
+            ratioDiv.classList.remove("hidden");
+          } else {
+            ratioDiv.classList.add("hidden");
+          }
+          simulate();
+        };
+      }
+
+      function drawWorld(tx, ty, hd) {
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += PIXELS_PER_METER) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = canvas.height; y > 0; y -= PIXELS_PER_METER) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+
+        const groundY = canvas.height - 40;
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(canvas.width, groundY);
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748b";
+        ctx.fillRect(30, groundY - 15, 20, 15);
+
+        const targetPixX = 40 + tx * PIXELS_PER_METER;
+        const targetPixY = groundY - ty * PIXELS_PER_METER;
+        const hoopRadPix = (hd / 2) * PIXELS_PER_METER;
+
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(targetPixX - hoopRadPix, targetPixY);
+        ctx.lineTo(targetPixX + hoopRadPix, targetPixY);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(239, 68, 68, 0.05)";
+        ctx.beginPath();
+        ctx.arc(targetPixX, targetPixY, hoopRadPix, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawMonitor(rpmHistory, currentHistory, targetRpm) {
+        const width = 280;
+        const height = 130;
+        const xOffset = canvas.width - width - 20;
+        const yOffset = 20;
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+        ctx.fillRect(xOffset, yOffset, width, height);
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(xOffset, yOffset, width, height);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 9px Inter";
+        ctx.fillText("RPM RECOVERY PROFILE", xOffset + 10, yOffset + 14);
+
+        ctx.fillStyle = "#3b82f6";
+        ctx.fillRect(xOffset + 130, yOffset + 6, 8, 8);
+        ctx.fillStyle = "#64748b";
+        ctx.fillText("RPM", xOffset + 142, yOffset + 14);
+
+        ctx.fillStyle = "rgba(239, 68, 68, 0.6)";
+        ctx.fillRect(xOffset + 170, yOffset + 6, 8, 8);
+        ctx.fillStyle = "#64748b";
+        ctx.fillText("Current (A)", xOffset + 182, yOffset + 14);
+
+        const targetY = yOffset + height - (targetRpm / 8000) * height;
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.beginPath();
+        ctx.moveTo(xOffset, targetY);
+        ctx.lineTo(xOffset + width, targetY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = "#3b82f6";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < rpmHistory.length; i++) {
+          const x = xOffset + (i / rpmHistory.length) * width;
+          const y = yOffset + height - (rpmHistory[i] / 8000) * height;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(239, 68, 68, 0.1)";
+        ctx.beginPath();
+        ctx.moveTo(xOffset, yOffset + height);
+        for (let i = 0; i < currentHistory.length; i++) {
+          const x = xOffset + (i / currentHistory.length) * width;
+          const y = yOffset + height - (currentHistory[i] / 120) * height;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(xOffset + width, yOffset + height);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.4)";
+        ctx.beginPath();
+        for (let i = 0; i < currentHistory.length; i++) {
+          const x = xOffset + (i / currentHistory.length) * width;
+          const y = yOffset + height - (currentHistory[i] / 120) * height;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      function calculateFlywheelDesign() {
+        const moi = parseFloat(document.getElementById("moi").value);
+        const odM = parseFloat(document.getElementById("designOD").value);
+        const ro = odM / 2;
+        const wMm = parseFloat(document.getElementById("designWidth").value);
+        const w = wMm / 1000;
+        const matType = document.getElementById("designMat").value;
+        const density = matType === "steel" ? 7850 : 2700;
+
+        const term = (2 * moi) / (Math.PI * density * w);
+        const ri4 = Math.pow(ro, 4) - term;
+
+        const calcMassEl = document.getElementById("calcMass");
+        const calcIDEl = document.getElementById("calcID");
+
+        if (ri4 < 0) {
+          calcMassEl.textContent = "INVALID";
+          calcMassEl.className = "font-bold text-red-500";
+          calcIDEl.textContent = "Too Small OD";
+          calcIDEl.className = "font-bold text-red-500";
+        } else {
+          const ri = Math.pow(ri4, 0.25);
+          const id = ri * 2;
+          const mass = density * Math.PI * w * (ro * ro - ri * ri);
+
+          calcMassEl.textContent = mass.toFixed(2);
+          calcMassEl.className = "font-bold";
+          calcIDEl.textContent = id.toFixed(3);
+          calcIDEl.className = "font-bold";
+        }
+      }
+
+      function getSystemTorque(omegaSystem, motor, iLimit, nMotors, gear) {
+        const motorOmega = omegaSystem * gear;
+        const wFree = (motor.free * 2 * Math.PI) / 60;
+
+        let torquePotential = motor.stall * (1 - motorOmega / wFree);
+        if (torquePotential < 0) torquePotential = 0;
+
+        let currentNeeded = torquePotential / motor.kt;
+        let actualI = Math.min(iLimit, currentNeeded);
+
+        let actualTorque = actualI * motor.kt;
+        return actualTorque * nMotors * gear * GEARBOX_EFF;
+      }
+
+      function simulate() {
+        calculateFlywheelDesign();
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const preset = document.getElementById("motorPreset").value;
+        const motor = MOTOR_DATA[preset];
+
+        const m = parseFloat(document.getElementById("ballMass").value);
+        const nMotors = parseInt(document.getElementById("motorCount").value);
+        const gear = parseFloat(document.getElementById("gearRatio").value);
+        const moi = parseFloat(document.getElementById("moi").value);
+        const targetRpm = parseFloat(
+          document.getElementById("targetRpm").value,
+        );
+        const initialRpm = parseFloat(
+          document.getElementById("initialRpm").value,
+        );
+        const angleDeg = parseFloat(document.getElementById("angle").value);
+        const bps = parseFloat(document.getElementById("bps").value);
+        const tx = parseFloat(document.getElementById("targetX").value);
+        const ty = parseFloat(document.getElementById("targetY").value);
+        const hd = parseFloat(document.getElementById("hoopDia").value);
+        const iLimitPerMotor = parseFloat(
+          document.getElementById("currentLimit").value,
+        );
+        const burstCount = parseInt(
+          document.getElementById("burstCount").value,
+        );
+        const ballDiaM = parseFloat(document.getElementById("ballDia").value);
+        const ballRadius = ballDiaM / 2;
+        const ballCrossArea = Math.PI * ballRadius * ballRadius;
+
+        // Get Velocity Efficiency from input
+        const etaV = parseFloat(document.getElementById("effVelocity").value);
+
+        // Shooter Config
+        const type = document.getElementById("shooterType").value;
+        const topRatio =
+          type === "hood"
+            ? 0
+            : parseFloat(document.getElementById("ratio").value);
+
+        drawWorld(tx, ty, hd);
+
+        const targetOmega = (targetRpm * 2 * Math.PI) / 60;
+        const initialOmega = (initialRpm * 2 * Math.PI) / 60;
+        const angleRad = (angleDeg * Math.PI) / 180;
+        const delay = 1 / bps;
+        const startX = 40;
+        const startY = canvas.height - 40;
+
+        // --- Spin Up Time Calculation ---
+        let spinUpTime = 0;
+        let spinOmega = initialOmega;
+        const spinDt = 0.005; // 5ms steps
+        let unreachable = false;
+
+        if (targetRpm > motor.free / gear) {
+          unreachable = true;
+        } else if (spinOmega < targetOmega) {
+          let stallCount = 0;
+          while (spinOmega < targetOmega) {
+            const tq = getSystemTorque(
+              spinOmega,
+              motor,
+              iLimitPerMotor,
+              nMotors,
+              gear,
+            );
+            const alpha = tq / moi;
+
+            if (alpha <= 0.001) {
+              stallCount++;
+              if (stallCount > 100) {
+                unreachable = true;
+                break;
+              }
+            } else {
+              stallCount = 0;
+            }
+
+            spinOmega += alpha * spinDt;
+            spinUpTime += spinDt;
+            if (spinUpTime > 30.0) {
+              unreachable = true;
+              break;
+            }
           }
         }
-        return;
+
+        const spinUpEl = document.getElementById("stat-spin-up");
+        if (unreachable) {
+          spinUpEl.textContent = "> 30s / Limit";
+          spinUpEl.classList.add("text-red-500");
+          spinUpEl.classList.remove("text-blue-600");
+        } else {
+          spinUpEl.textContent = spinUpTime.toFixed(2) + " s";
+          spinUpEl.classList.remove("text-red-500");
+          spinUpEl.classList.add("text-blue-600");
+        }
+
+        // --- Burst Simulation ---
+        let currentOmega = targetOmega;
+        let minOmegaSeen = targetOmega; // Track actual lowest RPM
+        let hits = 0;
+        let velocities = [];
+        let peakCurrentTotal = 0;
+        let totalAmpsHistory = 0;
+        let totalSpinEnergy = 0;
+        let totalLaunchEnergy = 0;
+        let finalBallSpin = 0;
+
+        let rpmHistory = [];
+        let currentHistory = [];
+
+        for (let i = 0; i < burstCount; i++) {
+          const vSurfaceMain = currentOmega * WHEEL_RADIUS;
+          const vSurfaceTop = vSurfaceMain * topRatio;
+
+          // HOOD VS DUAL LOGIC (v5.1 Fix)
+          let vLaunch, spinRadS;
+
+          if (type === "hood") {
+            // Hood Mode: Ball rolls against wall. v ~ vSurface * eff
+            // Using decoupled etaV for velocity calculation
+            vLaunch = vSurfaceMain * etaV;
+            // Spin approximation for hood (rolling w/ slip) - usually around 80% of ideal rolling
+            spinRadS = (vLaunch / ballRadius) * 0.8;
+          } else {
+            // Dual Mode: Average of two surfaces
+            vLaunch = ((vSurfaceMain + vSurfaceTop) / 2) * etaV;
+            spinRadS = (vSurfaceMain - vSurfaceTop) / (ballRadius * 2);
+          }
+
+          velocities.push(vLaunch);
+          finalBallSpin = spinRadS;
+
+          const hue = (200 + i * 15) % 360;
+          const opacity = burstCount > 50 ? 0.6 : 0.8;
+
+          if (
+            drawParabola(
+              vLaunch,
+              angleRad,
+              startX,
+              startY,
+              tx,
+              ty,
+              hd,
+              spinRadS,
+              ballDiaM,
+              ballCrossArea,
+              `hsla(${hue}, 80%, 50%, ${opacity})`,
+            )
+          )
+            hits++;
+
+          // Step 1: Energy Accounting
+          const ballKE_Trans = 0.5 * m * vLaunch * vLaunch;
+          // Updated Ball MOI to 0.55 (thick shell) approx for foam ball
+          const ballI = 0.55 * m * ballRadius * ballRadius;
+          const ballKE_Rot = 0.5 * ballI * spinRadS * spinRadS;
+
+          totalLaunchEnergy += ballKE_Trans;
+          totalSpinEnergy += ballKE_Rot;
+
+          // Use decoupled ETA_E for energy extraction
+          const energyExtracted = (ballKE_Trans + ballKE_Rot) / ETA_E;
+
+          const sysKE = 0.5 * moi * currentOmega * currentOmega;
+          let energyAfter = sysKE - energyExtracted;
+          currentOmega =
+            energyAfter > 0 ? Math.sqrt((2 * energyAfter) / moi) : 0;
+
+          if (currentOmega < minOmegaSeen) minOmegaSeen = currentOmega;
+
+          // Step 2: Recovery (Integration)
+          const subSteps = 20;
+          const dt = delay / subSteps;
+
+          for (let s = 0; s < subSteps; s++) {
+            const motorOmega = currentOmega * gear;
+            let torquePotential =
+              motor.stall *
+              (1 - motorOmega / ((motor.free * 2 * Math.PI) / 60));
+            if (torquePotential < 0) torquePotential = 0;
+
+            let currentNeeded = torquePotential / motor.kt;
+            let actualI = Math.min(iLimitPerMotor, currentNeeded);
+
+            if (actualI * nMotors > peakCurrentTotal)
+              peakCurrentTotal = actualI * nMotors;
+            totalAmpsHistory += actualI * nMotors * dt;
+
+            let actualTorque = actualI * motor.kt;
+            const appliedTorqueSystem =
+              actualTorque * nMotors * gear * GEARBOX_EFF;
+
+            currentOmega = Math.min(
+              targetOmega,
+              currentOmega + (appliedTorqueSystem / moi) * dt,
+            );
+
+            if (burstCount > 50) {
+              if (s % 5 === 0) {
+                rpmHistory.push((currentOmega * 60) / (2 * Math.PI));
+                currentHistory.push(actualI * nMotors);
+              }
+            } else {
+              rpmHistory.push((currentOmega * 60) / (2 * Math.PI));
+              currentHistory.push(actualI * nMotors);
+            }
+          }
+        }
+
+        // Stats Update
+        const spinRPM = (finalBallSpin * 60) / (2 * Math.PI);
+        const spinPct =
+          (totalSpinEnergy / (totalSpinEnergy + totalLaunchEnergy)) * 100;
+        const minRPM = (minOmegaSeen * 60) / (2 * Math.PI);
+
+        document.getElementById("stat-spin").textContent =
+          Math.round(spinRPM) + " RPM";
+        document.getElementById("stat-spin-e").textContent =
+          spinPct.toFixed(1) + "%";
+        document.getElementById("stat-eff-i").textContent =
+          totalAmpsHistory.toFixed(1);
+        document.getElementById("stat-hits").textContent =
+          `${Math.round((hits / burstCount) * 100)}%`;
+        document.getElementById("stat-peak-i").textContent =
+          Math.round(peakCurrentTotal) + " A";
+        document.getElementById("stat-min-e").textContent =
+          Math.round(minRPM) + " RPM";
+        document.getElementById("stat-exit-v").textContent =
+          velocities[velocities.length - 1].toFixed(1) + " m/s";
+
+        drawMonitor(rpmHistory, currentHistory, targetRpm);
+
+        const chip = document.getElementById("status-chip");
+        if (hits === burstCount) {
+          chip.textContent = "STABLE BURST";
+          chip.className =
+            "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-600";
+        } else {
+          chip.textContent = "RECOVERY DROOP";
+          chip.className =
+            "text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-600";
+        }
       }
 
-      // 2) Links / URLs from clipboard data
-      const uri = dt.getData('text/uri-list') || dt.getData('text/plain');
-      if(uri && /^(https?:|data:)/i.test(uri.trim())){
-        addLinkCard(uri.trim(), wx, wy);
-        return;
+      function drawParabola(
+        v0,
+        theta,
+        x0,
+        y0,
+        tx,
+        ty,
+        hd,
+        spin,
+        ballDia,
+        ballArea,
+        color,
+      ) {
+        const vx0 = v0 * Math.cos(theta);
+        const vy0 = v0 * Math.sin(theta);
+        let hit = false;
+
+        let x = x0;
+        let y = y0;
+        let vx = vx0;
+        let vy = vy0;
+
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.moveTo(x0, y0);
+
+        const dt = 0.008;
+        for (let t = 0; t < 6; t += dt) {
+          const vMag = Math.sqrt(vx * vx + vy * vy);
+
+          // Stability guard for apex (vertical shots)
+          if (vMag < 0.001) break;
+
+          // Forces
+          const fGravity = GRAVITY; // mass cancels out in F=ma for gravity, but needed for drag/lift
+          const fLift = LIFT_COEFFICIENT * vMag * spin; // Proportional to v and spin
+
+          // Drag Force: 0.5 * rho * v^2 * Cd * A
+          // We need acceleration: F/m.  Let's assume m ~ 0.27 (standard ball) for drag accel calc
+          // or ideally use the ballMass input.
+          const mass =
+            parseFloat(document.getElementById("ballMass").value) || 0.27;
+          const fDrag =
+            0.5 * AIR_DENSITY * vMag * vMag * DRAG_COEFFICIENT * ballArea;
+          const aDrag = fDrag / mass;
+
+          // Acceleration Components
+          // Drag opposes velocity
+          const axDrag = -(vx / vMag) * aDrag;
+          const ayDrag = -(vy / vMag) * aDrag;
+
+          // Lift is perpendicular to velocity
+          const axLift = -(vy / vMag) * fLift;
+          const ayLift = (vx / vMag) * fLift;
+
+          const ax = axDrag + axLift;
+          const ay = ayDrag + ayLift - GRAVITY;
+
+          vx += ax * dt;
+          vy += ay * dt;
+
+          const prevY = y;
+          x += vx * dt * PIXELS_PER_METER;
+          y -= vy * dt * PIXELS_PER_METER;
+
+          if (y > y0 + 10 || x > canvas.width) break;
+
+          const realY = (y0 - y) / PIXELS_PER_METER;
+          const realX = (x - x0) / PIXELS_PER_METER;
+          const prevRealY = (y0 - prevY) / PIXELS_PER_METER;
+
+          // Hit Detection with Ball Size
+          if (
+            (prevRealY <= ty && realY >= ty) ||
+            (prevRealY >= ty && realY <= ty)
+          ) {
+            // Check margins accounting for ball size
+            const margin = (hd - ballDia) / 2;
+            if (Math.abs(realX - tx) <= margin && margin > 0) hit = true;
+          }
+
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        return hit;
       }
 
-      // 3) Plain text (make note)
-      const txt = dt.getData('text');
-      if(txt){
-        const pre = document.createElement('pre'); pre.textContent = txt;
-        makeCard({ title: 'Note', bodyEl: pre, kind:'text', x: wx, y: wy });
-      }
-    });
-
-    function addLinkCard(url, x, y){
-      // Try iframe first; if it fails (X-Frame-Options), still keep a link card.
-      const iframe = document.createElement('iframe');
-      iframe.referrerPolicy = 'no-referrer';
-      iframe.allow = 'autoplay; picture-in-picture; encrypted-media; clipboard-read; clipboard-write';
-      iframe.sandbox = 'allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox';
-      iframe.src = url;
-
-      const card = makeCard({ title: url, bodyEl: iframe, kind: 'website', x, y });
-
-      // Add a link header button
-      const openBtn = document.createElement('a'); openBtn.textContent='Open'; openBtn.href=url; openBtn.target='_blank'; openBtn.className='btn';
-      card.querySelector('header .actions').prepend(openBtn);
-
-      // If blocked, replace with a preview link
-      iframe.addEventListener('error', ()=> replaceWithLink(card, url));
-      setTimeout(()=>{ // heuristic: if not loaded in 2s, replace with link card
-        try { if(!iframe.contentWindow || iframe.contentDocument?.readyState==='uninitialized') replaceWithLink(card, url); } catch { /* cross-origin */ }
-      }, 2000);
-    }
-
-    function replaceWithLink(cardWrapper, url){
-      const content = cardWrapper.querySelector('.content');
-      content.innerHTML = '';
-      const a = document.createElement('a'); a.href=url; a.target='_blank'; a.className='link';
-      const icon = document.createElement('div'); icon.textContent='🔗';
-      const meta = document.createElement('div'); meta.className='meta';
-      const title = document.createElement('div'); title.textContent = url.replace(/^(https?:\/\/)/,'');
-      const small = document.createElement('div'); small.className='url'; small.textContent = url;
-      meta.append(title, small); a.append(icon, meta); content.append(a);
-      cardWrapper.dataset.kind = 'link';
-      const chip = cardWrapper.querySelector('.chip'); if(chip) chip.textContent = 'link';
-    }
-
-    // Keyboard helpers
-    window.addEventListener('keydown', (e)=>{
-      if(e.target.isContentEditable) return;
-      if(e.key === '+') document.getElementById('zoomIn').click();
-      if(e.key === '-') document.getElementById('zoomOut').click();
-      if(e.key === '0') document.getElementById('resetView').click();
-    });
-
-    // Seed a welcome note
-    (function seed(){
-      const pre = document.createElement('pre');
-      pre.textContent = 'Drop files, images, videos, or links here.\n\n• Hold Space + drag to pan\n• Mouse wheel to zoom\n• Drag cards to rearrange\n• Click title to rename\n• Delete key removes a card';
-      makeCard({ title: 'Welcome', bodyEl: pre, kind:'text', x: 0, y: 0 });
-    })();
-  </script></body>
+      syncInputs();
+      window.onload = () => {
+        simulate();
+        if (window.MathJax) MathJax.typeset();
+      };
+    </script>
+  </body>
 </html>
