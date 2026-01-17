@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href="icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FRC Shooter Burst Simulator</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -57,6 +58,10 @@
         text-transform: uppercase;
         letter-spacing: 0.025em;
         margin-bottom: 1px;
+        cursor: help;
+        border-bottom: 1px dotted #94a3b8;
+        width: fit-content;
+        position: relative;
       }
       input[type="range"] {
         flex-grow: 1;
@@ -89,6 +94,105 @@
         padding: 8px;
         border-radius: 6px;
         margin-top: 8px;
+        transition: border-color 0.3s;
+      }
+
+      /* Tooltip Logic - Inputs */
+      .input-tooltip {
+        visibility: hidden;
+        opacity: 0;
+        position: absolute;
+        bottom: 125%;
+        left: 0;
+        width: 220px;
+        background-color: #1e293b;
+        color: white;
+        padding: 8px;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: normal;
+        text-transform: none;
+        z-index: 60;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        pointer-events: none;
+        transition: opacity 0.15s ease-in-out;
+        line-height: 1.4;
+      }
+      .slider-label:hover .input-tooltip {
+        visibility: visible;
+        opacity: 1;
+      }
+      .input-tooltip::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 10px;
+        border-width: 5px;
+        border-style: solid;
+        border-color: #1e293b transparent transparent transparent;
+      }
+
+      /* Tooltip Logic - Stats */
+      .stat-box {
+        position: relative;
+        transition: all 0.3s ease;
+      }
+      .stat-tooltip {
+        visibility: hidden;
+        opacity: 0;
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 200px;
+        background-color: #0f172a;
+        color: white;
+        padding: 10px;
+        border-radius: 8px;
+        font-size: 0.7rem;
+        z-index: 50;
+        margin-bottom: 10px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+        text-align: left;
+        line-height: 1.4;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+      .stat-box:hover .stat-tooltip {
+        visibility: visible;
+        opacity: 1;
+      }
+      .stat-tooltip::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        margin-left: -5px;
+        border-width: 5px;
+        border-style: solid;
+        border-color: #0f172a transparent transparent transparent;
+      }
+
+      /* Status Colors */
+      .status-good {
+        background-color: #ecfdf5;
+        border-color: #6ee7b7;
+        color: #047857;
+      }
+      .status-warn {
+        background-color: #fff7ed;
+        border-color: #fdba74;
+        color: #c2410c;
+      }
+      .status-bad {
+        background-color: #fef2f2;
+        border-color: #fca5a5;
+        color: #b91c1c;
+      }
+      .status-neutral {
+        background-color: white;
+        border-color: #e2e8f0;
+        color: #334155;
       }
     </style>
   </head>
@@ -99,10 +203,10 @@
       >
         <div>
           <h1 class="text-3xl font-black text-slate-900 tracking-tight">
-            FRC SHOOTER ANALYTICS <span class="text-blue-600">v5.2</span>
+            FRC SHOOTER ANALYTICS <span class="text-blue-600">v6.2.0</span>
           </h1>
           <p class="text-slate-500 font-medium italic">
-            High-Fidelity Physics: Variable Slip Efficiency
+            Engineering Grade: Branch Circuits, C_L Curve & Match Strategy
           </p>
         </div>
         <div class="text-right hidden md:block">
@@ -111,7 +215,7 @@
             >Recommended Setup</span
           >
           <div class="text-xs font-bold text-blue-600">
-            Kraken X60 FOC @ 12.0V
+            Kraken X60 FOC @ 10V Gearing
           </div>
         </div>
       </header>
@@ -133,43 +237,75 @@
               </h3>
               <div class="space-y-3">
                 <div>
-                  <div class="slider-label">Type</div>
+                  <div class="slider-label">
+                    Type
+                    <div class="input-tooltip">
+                      Defines the mechanical interaction. Hoods generate
+                      backspin via rolling against a wall. Top Rollers use
+                      speed differential.
+                    </div>
+                  </div>
                   <div class="input-row">
                     <select id="shooterType" class="w-full">
-                      <option value="hood">Static Hood (Backspin)</option>
-                      <option value="dual">Dual Flywheel (Variable)</option>
+                      <option value="dual" selected>Top Roller</option>
+                      <option value="hood">Static Hood</option>
                     </select>
                   </div>
                 </div>
                 <div>
-                  <div class="slider-label">Velocity Efficiency</div>
+                  <div class="slider-label">
+                    Velocity Efficiency (Slip)
+                    <div class="input-tooltip">
+                      Efficiency of velocity transfer (surface speed to ball
+                      exit speed). Accounts for slip, compression loss, and
+                      friction. Typical: 0.5-0.8.
+                    </div>
+                  </div>
                   <div class="input-row">
                     <input
                       type="range"
                       id="effVelocity"
                       min="0.1"
                       max="1.0"
-                      step="0.05"
+                      step="0.001"
                       value="0.5"
                     />
-                    <input type="number" id="effVelocityNum" step="0.05" />
+                    <input
+                      type="number"
+                      id="effVelocityNum"
+                      step="0.001"
+                      min="0.1"
+                      max="1.0"
+                    />
                   </div>
                   <p class="text-[9px] text-indigo-400 mt-1 italic">
-                    Ball Speed vs Surface Speed (Slip Losses)
+                    Scales both Speed and Spin (Kinematic Slip)
                   </p>
                 </div>
-                <div id="ratioControl" class="hidden">
-                  <div class="slider-label">Top/Bottom Speed Ratio</div>
+                <div id="ratioControl">
+                  <div class="slider-label">
+                    Top/Bottom Speed Ratio
+                    <div class="input-tooltip">
+                      Ratio of Top Roller surface speed to Bottom Roller surface
+                      speed. 1.0 is equal (no spin). < 1.0 is backspin.
+                    </div>
+                  </div>
                   <div class="input-row">
                     <input
                       type="range"
                       id="ratio"
                       min="0"
                       max="1.5"
-                      step="0.05"
-                      value="0.75"
+                      step="0.001"
+                      value="1.0"
                     />
-                    <input type="number" id="ratioNum" step="0.05" />
+                    <input
+                      type="number"
+                      id="ratioNum"
+                      step="0.001"
+                      min="0"
+                      max="1.5"
+                    />
                   </div>
                   <p class="text-[9px] text-indigo-400 mt-1 italic">
                     Ratio 1.0 = Knuckleball. Ratio < 1 = Backspin.
@@ -181,11 +317,18 @@
             <!-- Power System -->
             <div class="control-card border-blue-200 bg-blue-50">
               <h3 class="text-[10px] font-bold text-blue-600 uppercase mb-2">
-                Power System (Per Motor)
+                Power & Circuitry
               </h3>
               <div class="space-y-3">
                 <div>
-                  <div class="slider-label">Motor Model</div>
+                  <div class="slider-label">
+                    Motor Model
+                    <div class="input-tooltip">
+                      Select the motor type to use its specific
+                      Torque/RPM/Efficiency curves. 'FOC' variants are more
+                      efficient.
+                    </div>
+                  </div>
                   <div class="input-row">
                     <select id="motorPreset" class="w-full">
                       <option value="kraken_foc" selected>
@@ -201,12 +344,20 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <div class="slider-label">Num Motors</div>
+                    <div class="slider-label">
+                      Num Motors
+                      <div class="input-tooltip">
+                        Number of motors mechanically linked to drive the main
+                        flywheel mass.
+                      </div>
+                    </div>
                     <input
                       type="number"
                       id="motorCountNum"
                       class="w-full p-1 text-xs border rounded"
-                      value="1"
+                      value="4"
+                      min="1"
+                      max="6"
                     />
                     <input
                       type="range"
@@ -214,42 +365,179 @@
                       min="1"
                       max="6"
                       step="1"
-                      value="3"
+                      value="4"
                       class="hidden"
                     />
                   </div>
                   <div>
-                    <div class="slider-label">Stator Limit (A)</div>
-                    <input
-                      type="number"
-                      id="currentLimitNum"
-                      class="w-full p-1 text-xs border rounded"
-                      value="10"
-                    />
-                    <input
-                      type="range"
-                      id="currentLimit"
-                      min="10"
-                      max="120"
-                      step="5"
-                      value="10"
-                      class="hidden"
-                    />
+                    <div class="slider-label">
+                      Stator Limit (A)
+                      <div class="input-tooltip">
+                        Software Current Limit applied to the motor controller
+                        to protect the breaker and battery.
+                      </div>
+                    </div>
+                    <div class="input-row">
+                      <input
+                        type="range"
+                        id="currentLimit"
+                        min="3"
+                        max="60"
+                        step="1"
+                        value="14"
+                      />
+                      <input
+                        type="number"
+                        id="currentLimitNum"
+                        step="1"
+                        min="3"
+                        max="60"
+                      />
+                    </div>
                   </div>
                 </div>
                 <div>
-                  <div class="slider-label">Gearing (Ratio : 1)</div>
+                  <div class="slider-label">
+                    Battery Voltage (Resting)
+                    <div class="input-tooltip">
+                      Resting battery voltage. Use 12.5V for fresh battery,
+                      11.0V for end-of-match simulation.
+                    </div>
+                  </div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="sysVoltage"
+                      min="10.0"
+                      max="13.5"
+                      step="0.01"
+                      value="11.0"
+                    />
+                    <input
+                      type="number"
+                      id="sysVoltageNum"
+                      step="0.01"
+                      min="8.0"
+                      max="14.0"
+                    />
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 mt-1">
+                  <input
+                    type="checkbox"
+                    id="simDriveLoad"
+                    class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                    checked
+                  />
+                  <label
+                    for="simDriveLoad"
+                    class="text-[10px] font-bold text-slate-600 uppercase cursor-help relative group"
+                  >
+                    Add Drivetrain Load (150A)
+                    <div
+                      class="input-tooltip group-hover:opacity-100 group-hover:visible"
+                    >
+                      Simulates a 150A draw from the drivetrain, causing
+                      significant system voltage sag.
+                    </div>
+                  </label>
+                </div>
+                <div>
+                  <div class="slider-label">
+                    Gearing (Ratio : 1)
+                    <div class="input-tooltip">
+                      Gear reduction ratio. >1.0 slows the wheel down but
+                      increases torque. 2.0 means motor spins 2x for 1 wheel
+                      rotation.
+                    </div>
+                  </div>
                   <div class="input-row">
                     <input
                       type="range"
                       id="gearRatio"
                       min="0.1"
                       max="10"
-                      step="0.1"
-                      value="1.0"
+                      step="0.001"
+                      value="0.47"
                     />
-                    <input type="number" id="gearRatioNum" step="0.1" />
+                    <input
+                      type="number"
+                      id="gearRatioNum"
+                      step="0.001"
+                      min="0.1"
+                    />
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Spin-Up Dynamics -->
+            <div class="control-card bg-slate-50 border-slate-200">
+              <h3 class="text-[10px] font-bold text-slate-500 uppercase mb-2">
+                Spin-Up Dynamics
+              </h3>
+              <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <div class="slider-label">
+                      Voltage Ramp (sec)
+                      <div class="input-tooltip">
+                        Time to ramp from 0V to 12V. Default 0.05s protects
+                        gears.
+                      </div>
+                    </div>
+                    <input
+                      type="number"
+                      id="rampRateNum"
+                      class="w-full p-1 text-xs border rounded"
+                      value="0.05"
+                      step="0.01"
+                      min="0"
+                    />
+                  </div>
+                  <div>
+                    <div class="slider-label">
+                      Mechanical Quality
+                      <div class="input-tooltip">
+                        Simulates friction/drag in the system.
+                      </div>
+                    </div>
+                    <select
+                      id="frictionPreset"
+                      class="w-full text-xs p-1 border rounded"
+                    >
+                      <option value="0.0">Perfect (No Drag)</option>
+                      <option value="1.0" selected>Good (Bearings)</option>
+                      <option value="2.0">Average (Belt Drive)</option>
+                      <option value="4.0">Worn / Heavy Grease</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mt-2">
+                  <div class="slider-label">
+                    Spin Up Current Limit (A)
+                    <div class="input-tooltip">
+                      Stator Current limit applied during spin-up.
+                    </div>
+                  </div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="spinUpCurrentLimit"
+                      min="5"
+                      max="120"
+                      step="1"
+                      value="10"
+                    />
+                    <input
+                      type="number"
+                      id="spinUpCurrentLimitNum"
+                      step="1"
+                      min="5"
+                      max="120"
+                    />
+                  </div>
+
                 </div>
               </div>
             </div>
@@ -261,22 +549,33 @@
               </h3>
               <div class="space-y-2">
                 <div>
-                  <div class="slider-label">Total System MOI (kg·m²)</div>
+                  <div class="slider-label">
+                    Total System MOI (kg·m²)
+                    <div class="input-tooltip">
+                      Total rotational inertia of the system. Higher MOI resists
+                      speed changes (slower spin up, less drop per shot).
+                    </div>
+                  </div>
                   <div class="input-row">
                     <input
                       type="range"
                       id="moi"
-                      min="0.0005"
-                      max="0.05"
-                      step="0.0005"
-                      value="0.003"
+                      min="0.0001"
+                      max="0.01"
+                      step="0.0001"
+                      value="0.0012"
                     />
-                    <input type="number" id="moiNum" step="0.0001" />
+                    <input
+                      type="number"
+                      id="moiNum"
+                      step="0.0001"
+                      min="0.0001"
+                    />
                   </div>
                 </div>
 
                 <!-- Flywheel Designer -->
-                <div class="designer-box">
+                <div class="designer-box" id="flywheelDesigner">
                   <h4
                     class="text-[9px] font-bold text-slate-500 uppercase mb-1"
                   >
@@ -284,81 +583,131 @@
                   </h4>
                   <div class="grid grid-cols-2 gap-2 mb-2">
                     <div>
-                      <div class="slider-label">Max OD (m)</div>
+                      <div class="slider-label">
+                        Max OD (m)
+                        <div class="input-tooltip">
+                          Outer Diameter of the flywheel ring.
+                        </div>
+                      </div>
                       <input
                         type="number"
                         id="designOD"
-                        value="0.20"
+                        value="0.15"
                         step="0.01"
+                        min="0.01"
                         class="w-full p-1 text-xs border rounded"
                       />
                     </div>
                     <div>
-                      <div class="slider-label">Width (mm)</div>
+                      <div class="slider-label">
+                        Width (mm)
+                        <div class="input-tooltip">
+                          Thickness of the flywheel ring.
+                        </div>
+                      </div>
                       <input
                         type="number"
                         id="designWidth"
                         value="25"
                         step="1"
+                        min="1"
                         class="w-full p-1 text-xs border rounded"
                       />
                     </div>
                   </div>
                   <div class="mb-2">
-                    <div class="slider-label">Material</div>
+                    <div class="slider-label">
+                      Material
+                      <div class="input-tooltip">
+                        Material density used to calculate mass and MOI.
+                      </div>
+                    </div>
                     <select
                       id="designMat"
                       class="w-full text-xs p-1 border rounded"
                     >
                       <option value="steel">Steel (7850 kg/m³)</option>
                       <option value="aluminum">Aluminum (2700 kg/m³)</option>
+                      <option value="brass">Brass (8530 kg/m³)</option>
                     </select>
                   </div>
                   <div
-                    class="text-[10px] text-slate-700 font-mono bg-white p-2 rounded border border-slate-200"
+                    class="text-[10px] text-slate-700 font-mono bg-white p-2 rounded border border-slate-200 space-y-1"
                   >
-                    <div>
-                      Mass Needed:
-                      <span id="calcMass" class="font-bold">-</span> kg
+                    <div class="flex justify-between">
+                      <span>Max MOI:</span>
+                      <span id="calcMaxMOI" class="font-bold">-</span>
                     </div>
-                    <div>
-                      Inner ID: <span id="calcID" class="font-bold">-</span> m
+                    <div class="flex justify-between">
+                      <span>Req. Mass:</span>
+                      <span id="calcMass" class="font-bold">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span>Req. ID:</span>
+                      <span id="calcID" class="font-bold">-</span>
+                    </div>
+                    <div class="flex justify-between border-t pt-1 mt-1">
+                      <span>Status:</span>
+                      <span id="calcResult" class="font-bold">-</span>
                     </div>
                   </div>
                 </div>
 
                 <div class="mt-4 grid grid-cols-2 gap-2">
                   <div>
-                    <div class="slider-label">Initial RPM</div>
-                    <div class="input-row">
-                      <input
-                        type="range"
-                        id="initialRpm"
-                        min="0"
-                        max="12000"
-                        step="100"
-                        value="0"
-                      />
-                      <input type="number" id="initialRpmNum" step="10" />
+                    <div class="slider-label">
+                      Target RPM
+                      <div class="input-tooltip">
+                        Target speed for the shot. The PID controller attempts
+                        to reach this.
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <div class="slider-label">Target RPM</div>
                     <div class="input-row">
                       <input
                         type="range"
                         id="targetRpm"
                         min="500"
-                        max="12000"
-                        step="10"
-                        value="3940"
+                        max="10000"
+                        step="1"
+                        value="3510"
                       />
-                      <input type="number" id="targetRpmNum" step="10" />
+                      <input
+                        type="number"
+                        id="targetRpmNum"
+                        step="1"
+                        min="100"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div class="slider-label">
+                      Idle RPM
+                      <div class="input-tooltip">
+                        Speed to maintain while waiting. Useful for analyzing
+                        power consumption vs restart cost.
+                      </div>
+                    </div>
+                    <div class="input-row">
+                      <input
+                        type="range"
+                        id="idleRpm"
+                        min="0"
+                        max="12000"
+                        step="100"
+                        value="2000"
+                      />
+                      <input type="number" id="idleRpmNum" step="100" min="0" />
                     </div>
                   </div>
                 </div>
+
                 <div>
-                  <div class="slider-label">Launch Angle (°)</div>
+                  <div class="slider-label">
+                    Launch Angle (°)
+                    <div class="input-tooltip">
+                      Angle of the shooter relative to the floor.
+                    </div>
+                  </div>
                   <div class="input-row">
                     <input
                       type="range"
@@ -366,9 +715,15 @@
                       min="5"
                       max="85"
                       step="1"
-                      value="55"
+                      value="56"
                     />
-                    <input type="number" id="angleNum" step="1" />
+                    <input
+                      type="number"
+                      id="angleNum"
+                      step="1"
+                      min="0"
+                      max="90"
+                    />
                   </div>
                 </div>
               </div>
@@ -381,7 +736,12 @@
               </h3>
               <div class="space-y-2">
                 <div>
-                  <div class="slider-label">Burst Size (Balls)</div>
+                  <div class="slider-label">
+                    Burst Size (Balls)
+                    <div class="input-tooltip">
+                      Total number of balls to simulate in the sequence.
+                    </div>
+                  </div>
                   <div class="input-row">
                     <input
                       type="range"
@@ -391,17 +751,18 @@
                       step="1"
                       value="80"
                     />
-                    <input type="number" id="burstCountNum" step="1" />
+                    <input type="number" id="burstCountNum" step="1" min="1" />
                   </div>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <div class="slider-label">Balls/Sec</div>
-                    <input
-                      type="number"
-                      id="bpsNum"
-                      class="w-full p-1 text-xs border rounded"
-                    />
+                <div>
+                  <div class="slider-label">
+                    Balls / Second
+                    <div class="input-tooltip">
+                      Rate of fire. Higher rates give the motor less time to
+                      recover between shots.
+                    </div>
+                  </div>
+                  <div class="input-row">
                     <input
                       type="range"
                       id="bps"
@@ -409,15 +770,48 @@
                       max="30"
                       step="0.5"
                       value="15"
-                      class="hidden"
+                    />
+                    <input type="number" id="bpsNum" step="0.5" min="0.1" />
+                  </div>
+                </div>
+                <div>
+                  <div class="slider-label">
+                    Bursts per Match
+                    <div class="input-tooltip">
+                      How many times you plan to fire a burst during a 2:30
+                      match. Used for total energy calc.
+                    </div>
+                  </div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="burstsPerMatch"
+                      min="1"
+                      max="50"
+                      step="1"
+                      value="10"
+                    />
+                    <input
+                      type="number"
+                      id="burstsPerMatchNum"
+                      step="1"
+                      min="0"
                     />
                   </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <div class="slider-label">Ball Mass (kg)</div>
+                    <div class="slider-label">
+                      Ball Mass (kg)
+                      <div class="input-tooltip">
+                        Mass of a single game piece.
+                      </div>
+                    </div>
                     <input
                       type="number"
                       id="ballMassNum"
                       class="w-full p-1 text-xs border rounded"
+                      min="0.01"
                     />
                     <input
                       type="range"
@@ -429,10 +823,13 @@
                       class="hidden"
                     />
                   </div>
-                </div>
-                <div>
-                  <div class="slider-label">Ball Diameter (m)</div>
-                  <div class="input-row">
+                  <div>
+                    <div class="slider-label">
+                      Ball Dia (m)
+                      <div class="input-tooltip">
+                        Diameter of the game piece.
+                      </div>
+                    </div>
                     <input
                       type="range"
                       id="ballDia"
@@ -440,9 +837,34 @@
                       max="0.5"
                       step="0.01"
                       value="0.15"
+                      class="hidden"
                     />
-                    <input type="number" id="ballDiaNum" step="0.01" />
+                    <input
+                      type="number"
+                      id="ballDiaNum"
+                      step="0.01"
+                      class="w-full p-1 text-xs border rounded"
+                      min="0.01"
+                    />
                   </div>
+                </div>
+                <div>
+                  <div class="slider-label">
+                    Ball Structure
+                    <div class="input-tooltip">
+                      Internal mass distribution coefficient. Solid spheres
+                      (Fuel) have lower inertia (0.4) than hollow shells
+                      (Cargo/Notes).
+                    </div>
+                  </div>
+                  <select
+                    id="ballInertiaType"
+                    class="w-full text-xs p-1 border rounded"
+                  >
+                    <option value="0.4" selected>Solid Sphere (Fuel)</option>
+                    <option value="0.55">Thick Foam Shell</option>
+                    <option value="0.66">Thin Shell (Cargo)</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -454,51 +876,75 @@
               </h3>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <div class="slider-label">Dist (m)</div>
+                  <div class="slider-label">
+                    Dist (m)
+                    <div class="input-tooltip">
+                      Horizontal distance from shooter to goal.
+                    </div>
+                  </div>
                   <input
                     type="number"
                     id="targetXNum"
                     class="w-full p-1 text-xs border rounded"
+                    step="0.01"
+                    min="0.1"
                   />
                   <input
                     type="range"
                     id="targetX"
                     min="1"
                     max="15"
-                    step="0.1"
+                    step="0.01"
                     value="6.0"
                     class="hidden"
                   />
                 </div>
                 <div>
-                  <div class="slider-label">Height (m)</div>
+                  <div class="slider-label">
+                    Height (m)
+                    <div class="input-tooltip">
+                      Vertical height of the goal opening center.
+                    </div>
+                  </div>
                   <input
                     type="number"
                     id="targetYNum"
                     class="w-full p-1 text-xs border rounded"
+                    step="0.01"
+                    min="0"
                   />
                   <input
                     type="range"
                     id="targetY"
                     min="0.5"
                     max="5"
-                    step="0.05"
+                    step="0.01"
                     value="1.4"
                     class="hidden"
                   />
                 </div>
                 <div class="col-span-2">
-                  <div class="slider-label">Hoop Dia (m)</div>
+                  <div class="slider-label">
+                    Hoop Dia (m)
+                    <div class="input-tooltip">
+                      Diameter of the goal opening. Used for hit detection.
+                    </div>
+                  </div>
                   <div class="input-row">
                     <input
                       type="range"
                       id="hoopDia"
                       min="0.1"
                       max="2.0"
-                      step="0.05"
+                      step="0.01"
                       value="1.0"
                     />
-                    <input type="number" id="hoopDiaNum" step="0.01" />
+                    <input
+                      type="number"
+                      id="hoopDiaNum"
+                      step="0.01"
+                      min="0.05"
+                    />
                   </div>
                 </div>
               </div>
@@ -529,69 +975,192 @@
             ></canvas>
 
             <!-- EXPANDED STATS GRID -->
-            <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div class="mt-4 grid grid-cols-2 md:grid-cols-5 gap-2">
+              <!-- Control Authority -->
               <div
-                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+                id="box-duty"
+                class="stat-box p-2 rounded-lg border text-center cursor-help"
               >
-                <div
-                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
-                >
-                  Spin Up Time
+                <div class="absolute top-1 right-1 text-[10px]" id="icon-duty">
+                  ℹ️
                 </div>
                 <div
-                  class="text-sm md:text-base font-black text-blue-600"
-                  id="stat-spin-up"
+                  class="text-[8px] font-bold uppercase tracking-wider opacity-60"
                 >
+                  Control Authority
+                </div>
+                <div class="text-sm md:text-base font-black" id="stat-duty">
                   -
                 </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-gray-500 pb-1 mb-1">
+                    Voltage Headroom
+                  </div>
+                  <p>
+                    Percentage of available voltage needed to maintain target
+                    speed. <br />Includes ~5% overhead for friction.
+                  </p>
+                  <div id="tip-duty-advice" class="mt-2 font-bold"></div>
+                </div>
               </div>
+
+              <!-- Spin Up Time -->
               <div
-                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+                id="box-spin-up"
+                class="stat-box p-2 rounded-lg border text-center cursor-help"
               >
                 <div
-                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                  class="absolute top-1 right-1 text-[10px]"
+                  id="icon-spin-up"
+                >
+                  ℹ️
+                </div>
+                <div
+                  class="text-[8px] font-bold uppercase tracking-wider opacity-60"
+                >
+                  Spin Up Time (0 to Target)
+                </div>
+                <div class="text-sm md:text-base font-black" id="stat-spin-up">
+                  -
+                </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-gray-500 pb-1 mb-1">
+                    Acceleration Time
+                  </div>
+                  <p>
+                    Time to accelerate from 0 RPM to Target RPM given current
+                    limits and voltage sag.
+                  </p>
+                  <div id="tip-spinup-advice" class="mt-2 font-bold"></div>
+                </div>
+              </div>
+
+              <!-- Success Rate -->
+              <div
+                id="box-hits"
+                class="stat-box p-2 rounded-lg border text-center cursor-help"
+              >
+                <div class="absolute top-1 right-1 text-[10px]" id="icon-hits">
+                  ℹ️
+                </div>
+                <div
+                  class="text-[8px] font-bold uppercase tracking-wider opacity-60"
                 >
                   Success Rate
                 </div>
-                <div
-                  class="text-sm md:text-base font-black text-emerald-600"
-                  id="stat-hits"
-                >
+                <div class="text-sm md:text-base font-black" id="stat-hits">
                   -
                 </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-gray-500 pb-1 mb-1">
+                    Consistency
+                  </div>
+                  <p>
+                    % of balls in the burst that physically clear the hoop
+                    margin.
+                  </p>
+                  <div id="tip-success-advice" class="mt-2 font-bold"></div>
+                </div>
               </div>
+
+              <!-- Peak Current -->
               <div
-                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+                id="box-peak-i"
+                class="stat-box p-2 rounded-lg border text-center cursor-help"
               >
                 <div
-                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                  class="absolute top-1 right-1 text-[10px]"
+                  id="icon-peak-i"
+                >
+                  ℹ️
+                </div>
+                <div
+                  class="text-[8px] font-bold uppercase tracking-wider opacity-60"
                 >
                   Peak Current
                 </div>
-                <div
-                  class="text-sm md:text-base font-black text-red-600"
-                  id="stat-peak-i"
-                >
+                <div class="text-sm md:text-base font-black" id="stat-peak-i">
                   -
                 </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-gray-500 pb-1 mb-1">
+                    Electrical Load
+                  </div>
+                  <p>
+                    Maximum instantaneous current drawn by all motors combined.
+                  </p>
+                  <div id="tip-current-advice" class="mt-2 font-bold"></div>
+                </div>
               </div>
+
+              <!-- Motor Heat -->
               <div
-                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+                id="box-heat"
+                class="stat-box p-2 rounded-lg border text-center cursor-help"
+              >
+                <div class="absolute top-1 right-1 text-[10px]" id="icon-heat">
+                  ℹ️
+                </div>
+                <div
+                  class="text-[8px] font-bold uppercase tracking-wider opacity-60"
+                >
+                  Motor Heat
+                </div>
+                <div class="text-sm md:text-base font-black" id="stat-heat">
+                  -
+                </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-gray-500 pb-1 mb-1">
+                    Joule Heating
+                  </div>
+                  <p>
+                    Total energy (Joules) dissipated as heat in the motor
+                    windings ($I^2R$).
+                  </p>
+                  <div id="tip-heat-advice" class="mt-2 font-bold"></div>
+                </div>
+              </div>
+
+              <!-- Match Consumption (NEW) -->
+              <div
+                id="box-match-energy"
+                class="stat-box p-2 rounded-lg border text-center cursor-help"
               >
                 <div
-                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                  class="absolute top-1 right-1 text-[10px]"
+                  id="icon-match-energy"
                 >
-                  Total Amp-Sec
+                  ℹ️
                 </div>
                 <div
-                  class="text-sm md:text-base font-black text-slate-800"
-                  id="stat-eff-i"
+                  class="text-[8px] font-bold uppercase tracking-wider opacity-60"
+                >
+                  Match Consumption
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-purple-600"
+                  id="stat-match-energy"
                 >
                   -
                 </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-gray-500 pb-1 mb-1">
+                    Battery Drain (150s)
+                  </div>
+                  <p>
+                    Estimated total consumption for a 2:30 match assuming Idle
+                    Strategy and specified burst count.
+                  </p>
+                  <div
+                    id="tip-match-advice"
+                    class="mt-2 font-bold text-white"
+                  ></div>
+                </div>
               </div>
+
+              <!-- Ball Spin (Neutral) -->
               <div
-                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+                class="stat-box p-2 rounded-lg border border-slate-200 bg-white text-center cursor-help"
               >
                 <div
                   class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
@@ -604,39 +1173,48 @@
                 >
                   -
                 </div>
-              </div>
-              <div
-                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
-              >
-                <div
-                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
-                >
-                  Spin Energy
-                </div>
-                <div
-                  class="text-sm md:text-base font-black text-blue-600"
-                  id="stat-spin-e"
-                >
-                  -
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-slate-600 pb-1 mb-1">
+                    Rotational Velocity
+                  </div>
+                  <p>
+                    Exit spin rate of the ball. Higher backspin creates lift
+                    (Magnus Effect) but consumes more energy.
+                  </p>
                 </div>
               </div>
+
+              <!-- Lowest RPM -->
               <div
-                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+                id="box-min-e"
+                class="stat-box p-2 rounded-lg border text-center cursor-help"
               >
+                <div class="absolute top-1 right-1 text-[10px]" id="icon-min-e">
+                  ℹ️
+                </div>
                 <div
-                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                  class="text-[8px] font-bold uppercase tracking-wider opacity-60"
                 >
                   Lowest RPM
                 </div>
-                <div
-                  class="text-sm md:text-base font-black text-slate-800"
-                  id="stat-min-e"
-                >
+                <div class="text-sm md:text-base font-black" id="stat-min-e">
                   -
                 </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-gray-500 pb-1 mb-1">
+                    Max Droop
+                  </div>
+                  <p>
+                    The minimum speed the flywheel reached during the burst
+                    sequence.
+                  </p>
+                  <div id="tip-minrpm-advice" class="mt-2 font-bold"></div>
+                </div>
               </div>
+
+              <!-- Exit Velocity (Neutral) -->
               <div
-                class="bg-white p-2 rounded-lg border border-slate-200 text-center"
+                class="stat-box p-2 rounded-lg border border-slate-200 bg-white text-center cursor-help"
               >
                 <div
                   class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
@@ -648,6 +1226,108 @@
                   id="stat-exit-v"
                 >
                   -
+                </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-slate-600 pb-1 mb-1">
+                    Linear Speed
+                  </div>
+                  <p>
+                    Speed of the last ball in the burst. Affected by efficiency
+                    and flywheel recovery.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Idle Power (Neutral) -->
+              <div
+                class="stat-box p-2 rounded-lg border border-slate-200 bg-white text-center cursor-help"
+              >
+                <div
+                  class="text-[8px] text-slate-400 font-bold uppercase tracking-wider"
+                >
+                  Idle Power
+                </div>
+                <div
+                  class="text-sm md:text-base font-black text-slate-800"
+                  id="stat-idle-power"
+                >
+                  -
+                </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-slate-600 pb-1 mb-1">
+                    Battery Drain
+                  </div>
+                  <p>
+                    Power consumption required to maintain Idle RPM (fighting
+                    drag + iron losses).
+                  </p>
+                </div>
+              </div>
+
+              <!-- Breakeven Time -->
+              <div
+                id="box-breakeven"
+                class="stat-box p-2 rounded-lg border text-center cursor-help hidden md:block"
+              >
+                <div
+                  class="absolute top-1 right-1 text-[10px]"
+                  id="icon-breakeven"
+                >
+                  ℹ️
+                </div>
+                <div
+                  class="text-[8px] font-bold uppercase tracking-wider opacity-60"
+                >
+                  Breakeven Time
+                </div>
+                <div
+                  class="text-sm md:text-base font-black"
+                  id="stat-breakeven"
+                >
+                  -
+                </div>
+                <div class="stat-tooltip">
+                  <div class="font-bold border-b border-gray-500 pb-1 mb-1">
+                    Stop vs. Spin
+                  </div>
+                  <p>
+                    If waiting longer than this time, it is more
+                    energy-efficient to stop the motor than to idle.
+                  </p>
+                </div>
+              </div>
+
+              <!-- OVERALL STATUS (NEW) -->
+              <div
+                id="box-overall"
+                class="stat-box p-2 rounded-lg border text-center cursor-help col-span-2 md:col-span-5 flex items-center justify-between px-6"
+              >
+                <div class="text-left">
+                  <div
+                    class="text-[10px] font-bold uppercase tracking-wider opacity-60"
+                  >
+                    System Status
+                  </div>
+                  <div class="text-xl font-black" id="stat-overall">-</div>
+                </div>
+                <div class="absolute top-2 right-2 text-lg" id="icon-overall">
+                  ℹ️
+                </div>
+                <div
+                  class="stat-tooltip"
+                  style="left: auto; right: 0; transform: none; width: 300px"
+                >
+                  <div class="font-bold border-b border-gray-500 pb-1 mb-1">
+                    Diagnostic Report
+                  </div>
+                  <p>
+                    Aggregate health check of Electrical, Mechanical, and
+                    Thermal systems.
+                  </p>
+                  <div
+                    id="tip-overall-advice"
+                    class="mt-2 font-bold text-xs space-y-1"
+                  ></div>
                 </div>
               </div>
             </div>
@@ -671,55 +1351,25 @@
             </h4>
             <p>
               This calculator simulates the transient response of an FRC shooter
-              system during a rapid-fire burst. It integrates electrical,
-              mechanical, and aerodynamic physics to predict trajectory
-              consistency and power requirements.
+              system during a rapid-fire burst. It integrates electrical branch
+              circuit physics, mechanical inertia, and aerodynamic physics to
+              predict performance under real-world conditions.
             </p>
             <ul class="list-disc pl-5 space-y-1">
               <li>
-                <strong>Motor Dynamics:</strong> Uses CTR Electronics data
-                (Stall Torque, Free Speed, $k_t$) to model torque recovery.
+                <strong>Variable Voltage:</strong> Simulates battery sag.
+                Voltage drop across wires and motor windings is calculated
+                dynamically ($V_{eff} = V_{bus} - I \cdot R_{total}$).
               </li>
               <li>
-                <strong>Aerodynamics:</strong> Includes Drag ($F_d \propto v^2$)
-                and Magnus Lift ($F_L \propto v \times \omega$) to simulate
-                realistic flight paths.
+                <strong>Feasibility Checks (v6.0):</strong> Validates that the
+                requested MOI is physically obtainable with the specified
+                flywheel dimensions.
               </li>
               <li>
-                <strong>Energy Balance:</strong> Accounts for energy lost to
-                both linear velocity and rotational spin ($E_{trans} +
-                E_{rot}$).
-              </li>
-              <li>
-                <strong>Collision Detection:</strong> Checks if the ball
-                (considering its physical diameter) passes through the hoop
-                plane.
-              </li>
-            </ul>
-
-            <h4 class="text-lg font-bold text-slate-800 mb-2 mt-4">
-              Inputs & Assumptions
-            </h4>
-            <p><strong>Inputs:</strong></p>
-            <ul class="list-disc pl-5 space-y-1">
-              <li>
-                <strong>System MOI:</strong> Total inertia at the shooter shaft
-                (flywheel + gears + motor rotor). Use the
-                <em>Flywheel Designer</em> to estimate this for a specific ring
-                mass.
-              </li>
-              <li>
-                <strong>Velocity Efficiency:</strong> User-configurable (default
-                50%). Represents the ratio of surface speed to actual ball exit
-                speed due to slip, compression, and friction.
-              </li>
-              <li>
-                <strong>Energy Efficiency:</strong> Assumed $\eta_{energy}=85\%$
-                (total system losses including heat/vibration).
-              </li>
-              <li>
-                <strong>Drag/Lift:</strong> Assumes $C_d \approx 0.4$ and $C_L
-                \approx 0.0004$ for standard foam balls.
+                <strong>Headroom Analysis:</strong> Calculates "Control
+                Authority" (Duty Cycle) to ensure the PID loop has voltage
+                overhead to recover speed.
               </li>
             </ul>
           </div>
@@ -729,53 +1379,20 @@
             </h4>
             <ul class="list-disc pl-5 space-y-1">
               <li>
-                <strong>Spin Up Time:</strong> Time to accelerate from
-                <em>Initial RPM</em> to <em>Target RPM</em>.
+                <strong>Overall Status:</strong> A GO/NO-GO summary. Red
+                indicates critical failures (e.g., Impossible Geometry, Breaker
+                Trip).
               </li>
               <li>
-                <strong>Success Rate:</strong> Percentage of balls in the burst
-                that physically clear the hoop diameter.
+                <strong>Match Consumption:</strong> Total battery drain
+                (Amp-Hours) for a 2.5 min match, accounting for Idle time and
+                Burst usage.
               </li>
               <li>
-                <strong>Peak Current:</strong> Max instantaneous current drawn
-                by all motors (useful for breaker sizing).
-              </li>
-              <li>
-                <strong>Total Amp-Sec:</strong> Cumulative current consumption
-                (heat load/battery drain).
-              </li>
-              <li>
-                <strong>Recovery Profile:</strong> The graph shows RPM drops
-                (blue) and current spikes (red) for each shot.
+                <strong>Control Authority:</strong> < 80% is ideal. > 90% means
+                the motor is saturated.
               </li>
             </ul>
-
-            <h4 class="text-lg font-bold text-slate-800 mb-2 mt-4">
-              How to Use
-            </h4>
-            <ol class="list-decimal pl-5 space-y-1">
-              <li>
-                <strong>Configure Motors:</strong> Select your motor type and
-                gearing.
-              </li>
-              <li>
-                <strong>Design Flywheel:</strong> Use the designer to find a
-                realistic Mass/MOI combo.
-              </li>
-              <li>
-                <strong>Set Target:</strong> Input field geometry and desired
-                ball speed (Target RPM).
-              </li>
-              <li>
-                <strong>Simulate Burst:</strong> Adjust <em>Balls/Sec</em> to
-                test recovery. If the RPM graph droops and doesn't recover,
-                increase torque (more motors) or MOI.
-              </li>
-            </ol>
-            <p class="mt-2 italic text-xs">
-              Note: This model assumes a constant 12V supply. Voltage sag is not
-              simulated.
-            </p>
           </div>
         </div>
       </div>
@@ -798,14 +1415,54 @@
       const WHEEL_RADIUS = 0.0508;
       const LIFT_COEFFICIENT = 0.0004;
 
+      // Electrical Constants (Resistance in Ohms)
+      const R_SHARED = 0.02; // Battery Internal (0.018) + Main Breaker (0.002)
+      const R_BRANCH = 0.008; // 12AWG Branch Circuit ~1.5m + Connectors
+
       // Data from CTR Report (Page 8)
       const MOTOR_DATA = {
-        kraken_foc: { kt: 0.01981, stall: 9.36, free: 6000, peakEff: 0.842 },
-        kraken: { kt: 0.01926, stall: 7.16, free: 6000, peakEff: 0.856 },
-        falcon_foc: { kt: 0.01833, stall: 7.27, free: 6380, peakEff: 0.835 },
-        falcon: { kt: 0.01817, stall: 5.34, free: 6380, peakEff: 0.839 },
-        vortex: { kt: 0.01546, stall: 5.96, free: 6700, peakEff: 0.726 },
-        neo: { kt: 0.01957, stall: 4.2, free: 5676, peakEff: 0.841 },
+        kraken_foc: {
+          kt: 0.01981,
+          stall: 9.36,
+          free: 6000,
+          peakEff: 0.842,
+          stallCurrent: 476.1,
+        },
+        kraken: {
+          kt: 0.01926,
+          stall: 7.16,
+          free: 6000,
+          peakEff: 0.856,
+          stallCurrent: 374.38,
+        },
+        falcon_foc: {
+          kt: 0.01833,
+          stall: 7.27,
+          free: 6380,
+          peakEff: 0.835,
+          stallCurrent: 400.06,
+        },
+        falcon: {
+          kt: 0.01817,
+          stall: 5.34,
+          free: 6380,
+          peakEff: 0.839,
+          stallCurrent: 297.45,
+        },
+        vortex: {
+          kt: 0.01546,
+          stall: 5.96,
+          free: 6700,
+          peakEff: 0.726,
+          stallCurrent: 391.09,
+        },
+        neo: {
+          kt: 0.01957,
+          stall: 4.2,
+          free: 5676,
+          peakEff: 0.841,
+          stallCurrent: 216.27,
+        },
       };
 
       const ids = [
@@ -814,7 +1471,7 @@
         "gearRatio",
         "moi",
         "targetRpm",
-        "initialRpm",
+        "idleRpm",
         "angle",
         "bps",
         "targetX",
@@ -827,32 +1484,45 @@
         "designOD",
         "designWidth",
         "effVelocity",
+        "sysVoltage",
+        "simDriveLoad",
+        "ballInertiaType",
+        "burstsPerMatch",
+        "spinUpCurrentLimit",
       ];
 
       function syncInputs() {
         ids.forEach((id) => {
-          const slider = document.getElementById(id);
+          const el = document.getElementById(id);
           const num = document.getElementById(id + "Num");
-          if (!slider && num) {
+
+          if (el && el.type === "checkbox") {
+            el.onchange = () => simulate();
+            return;
+          }
+
+          if (!el && num) {
             num.oninput = () => simulate();
             return;
           }
-          if (!slider) return;
+          if (!el) return;
 
           if (num) {
-            num.value = slider.value;
-            slider.oninput = () => {
-              num.value = slider.value;
+            num.value = el.value;
+            el.oninput = () => {
+              num.value = el.value;
               simulate();
             };
             num.oninput = () => {
-              slider.value = num.value;
+              el.value = num.value;
               simulate();
             };
           } else {
-            slider.oninput = () => simulate();
+            el.oninput = () => simulate();
           }
         });
+        document.getElementById("rampRateNum").oninput = simulate;
+        document.getElementById("frictionPreset").onchange = simulate;
         document.getElementById("motorPreset").onchange = simulate;
         document.getElementById("designMat").onchange = simulate;
         document.getElementById("shooterType").onchange = (e) => {
@@ -979,128 +1649,379 @@
         ctx.stroke();
       }
 
+      // --- V6.0 MOI Check ---
       function calculateFlywheelDesign() {
-        const moi = parseFloat(document.getElementById("moi").value);
-        const odM = parseFloat(document.getElementById("designOD").value);
+        let moi = parseFloat(document.getElementById("moi").value);
+        if (moi < 0) moi = 0.0001;
+
+        let odM = parseFloat(document.getElementById("designOD").value);
+        if (odM <= 0) odM = 0.01;
+
         const ro = odM / 2;
-        const wMm = parseFloat(document.getElementById("designWidth").value);
+        let wMm = parseFloat(document.getElementById("designWidth").value);
+        if (wMm <= 0) wMm = 1;
+
         const w = wMm / 1000;
         const matType = document.getElementById("designMat").value;
-        const density = matType === "steel" ? 7850 : 2700;
+        let density;
+        if (matType === "steel") density = 7850;
+        else if (matType === "aluminum") density = 2700;
+        else if (matType === "brass")
+          density = 8530; // 8530 kg/m^3 for Brass
+        else density = 7850;
 
-        const term = (2 * moi) / (Math.PI * density * w);
-        const ri4 = Math.pow(ro, 4) - term;
+        // Max Possible MOI (Solid Disk)
+        // I_solid = 0.5 * M * R^2 = 0.5 * (rho * pi * R^2 * w) * R^2 = 0.5 * pi * rho * w * R^4
+        const maxMOI = 0.5 * Math.PI * density * w * Math.pow(ro, 4);
 
         const calcMassEl = document.getElementById("calcMass");
         const calcIDEl = document.getElementById("calcID");
+        const calcMaxEl = document.getElementById("calcMaxMOI");
+        const calcResEl = document.getElementById("calcResult");
+        const boxEl = document.getElementById("flywheelDesigner");
 
-        if (ri4 < 0) {
-          calcMassEl.textContent = "INVALID";
-          calcMassEl.className = "font-bold text-red-500";
-          calcIDEl.textContent = "Too Small OD";
-          calcIDEl.className = "font-bold text-red-500";
+        calcMaxEl.textContent = maxMOI.toFixed(5) + " kgm²";
+
+        let isPossible = true;
+
+        if (moi > maxMOI) {
+          isPossible = false;
+          calcMassEl.textContent = "-";
+          calcIDEl.textContent = "-";
+          calcResEl.textContent = "IMPOSSIBLE";
+          calcResEl.className = "font-bold text-red-600";
+          boxEl.style.borderColor = "#fca5a5"; // Red border
+          boxEl.style.backgroundColor = "#fef2f2";
         } else {
+          // Calculate required ID
+          // I_target = 0.5 * pi * rho * w * (Ro^4 - Ri^4)
+          // 2*I / (pi*rho*w) = Ro^4 - Ri^4
+          // Ri^4 = Ro^4 - term
+          const term = (2 * moi) / (Math.PI * density * w);
+          const ri4 = Math.pow(ro, 4) - term;
           const ri = Math.pow(ri4, 0.25);
           const id = ri * 2;
+
+          // Calculate Mass
           const mass = density * Math.PI * w * (ro * ro - ri * ri);
 
           calcMassEl.textContent = mass.toFixed(2);
-          calcMassEl.className = "font-bold";
           calcIDEl.textContent = id.toFixed(3);
-          calcIDEl.className = "font-bold";
+          calcResEl.textContent = "Valid";
+          calcResEl.className = "font-bold text-emerald-600";
+          boxEl.style.borderColor = "#6ee7b7"; // Green border
+          boxEl.style.backgroundColor = "#f0fdf4";
+        }
+        return isPossible;
+      }
+
+      function calculateSingleMotorCurrent(
+        vBatt,
+        iDrive,
+        vBemf,
+        rInternal,
+        nMotors,
+      ) {
+        const rEffective = rInternal + R_BRANCH + nMotors * R_SHARED;
+        const vEffective = vBatt - iDrive * R_SHARED - vBemf;
+        let iOne = vEffective / rEffective;
+        if (iOne < 0) iOne = 0;
+        return iOne;
+      }
+
+      function updateStatStatus(boxId, iconId, status) {
+        const box = document.getElementById(boxId);
+        const icon = document.getElementById(iconId);
+        box.classList.remove(
+          "status-good",
+          "status-warn",
+          "status-bad",
+          "status-neutral",
+        );
+
+        if (status === "good") {
+          box.classList.add("status-good");
+          icon.textContent = "✓";
+        } else if (status === "warn") {
+          box.classList.add("status-warn");
+          icon.textContent = "⚠";
+        } else if (status === "bad") {
+          box.classList.add("status-bad");
+          icon.textContent = "✕";
+        } else {
+          box.classList.add("status-neutral");
+          icon.textContent = "ℹ️";
         }
       }
 
-      function getSystemTorque(omegaSystem, motor, iLimit, nMotors, gear) {
-        const motorOmega = omegaSystem * gear;
-        const wFree = (motor.free * 2 * Math.PI) / 60;
-
-        let torquePotential = motor.stall * (1 - motorOmega / wFree);
-        if (torquePotential < 0) torquePotential = 0;
-
-        let currentNeeded = torquePotential / motor.kt;
-        let actualI = Math.min(iLimit, currentNeeded);
-
-        let actualTorque = actualI * motor.kt;
-        return actualTorque * nMotors * gear * GEARBOX_EFF;
-      }
-
       function simulate() {
-        calculateFlywheelDesign();
+        // 1. Mechanical Feasibility Check
+        const isMoiPossible = calculateFlywheelDesign();
+
+        // Constraint: Idle RPM <= Target RPM
+        const targetVal = Math.max(
+          100,
+          parseFloat(document.getElementById("targetRpm").value),
+        );
+        const idleSlider = document.getElementById("idleRpm");
+        const idleNum = document.getElementById("idleRpmNum");
+
+        idleSlider.max = targetVal;
+        if (parseFloat(idleSlider.value) > targetVal) {
+          idleSlider.value = targetVal;
+          idleNum.value = targetVal;
+        }
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         const preset = document.getElementById("motorPreset").value;
         const motor = MOTOR_DATA[preset];
+        const rInternal = 12.0 / motor.stallCurrent;
 
-        const m = parseFloat(document.getElementById("ballMass").value);
-        const nMotors = parseInt(document.getElementById("motorCount").value);
-        const gear = parseFloat(document.getElementById("gearRatio").value);
-        const moi = parseFloat(document.getElementById("moi").value);
-        const targetRpm = parseFloat(
-          document.getElementById("targetRpm").value,
+        const m = Math.max(
+          0.01,
+          parseFloat(document.getElementById("ballMass").value),
         );
-        const initialRpm = parseFloat(
-          document.getElementById("initialRpm").value,
+        const nMotors = Math.max(
+          1,
+          parseInt(document.getElementById("motorCount").value),
         );
-        const angleDeg = parseFloat(document.getElementById("angle").value);
-        const bps = parseFloat(document.getElementById("bps").value);
-        const tx = parseFloat(document.getElementById("targetX").value);
-        const ty = parseFloat(document.getElementById("targetY").value);
-        const hd = parseFloat(document.getElementById("hoopDia").value);
-        const iLimitPerMotor = parseFloat(
-          document.getElementById("currentLimit").value,
+        const gear = Math.max(
+          0.1,
+          parseFloat(document.getElementById("gearRatio").value),
         );
-        const burstCount = parseInt(
-          document.getElementById("burstCount").value,
+        const moi = Math.max(
+          0.0001,
+          parseFloat(document.getElementById("moi").value),
         );
-        const ballDiaM = parseFloat(document.getElementById("ballDia").value);
+        const targetRpm = Math.max(
+          100,
+          parseFloat(document.getElementById("targetRpm").value),
+        );
+        const idleRpm = Math.max(
+          0,
+          parseFloat(document.getElementById("idleRpm").value),
+        );
+        const angleDeg = Math.max(
+          0,
+          Math.min(90, parseFloat(document.getElementById("angle").value)),
+        );
+        const bps = Math.max(
+          0.1,
+          parseFloat(document.getElementById("bps").value),
+        );
+        const tx = Math.max(
+          0.1,
+          parseFloat(document.getElementById("targetX").value),
+        );
+        const ty = Math.max(
+          0,
+          parseFloat(document.getElementById("targetY").value),
+        );
+        const hd = Math.max(
+          0.05,
+          parseFloat(document.getElementById("hoopDia").value),
+        );
+        const iLimitPerMotor = Math.max(
+          1,
+          parseFloat(document.getElementById("currentLimit").value),
+        );
+        const spinUpLimit = Math.max(
+          1,
+          parseFloat(document.getElementById("spinUpCurrentLimit").value),
+        );
+        const burstCount = Math.max(
+          1,
+          parseInt(document.getElementById("burstCount").value),
+        );
+        const burstsPerMatch = Math.max(
+          0,
+          parseInt(document.getElementById("burstsPerMatch").value),
+        );
+        const ballDiaM = Math.max(
+          0.01,
+          parseFloat(document.getElementById("ballDia").value),
+        );
         const ballRadius = ballDiaM / 2;
         const ballCrossArea = Math.PI * ballRadius * ballRadius;
+        const ballInertiaCoeff = parseFloat(
+          document.getElementById("ballInertiaType").value,
+        );
 
-        // Get Velocity Efficiency from input
-        const etaV = parseFloat(document.getElementById("effVelocity").value);
+        let busVoltageInput = Math.max(
+          1.0,
+          parseFloat(document.getElementById("sysVoltage").value),
+        );
+        const simDriveLoad = document.getElementById("simDriveLoad").checked;
+        const driveCurrent = simDriveLoad ? 150.0 : 0.0;
 
-        // Shooter Config
+        const etaV = Math.max(
+          0.1,
+          parseFloat(document.getElementById("effVelocity").value),
+        );
         const type = document.getElementById("shooterType").value;
         const topRatio =
           type === "hood"
             ? 0
-            : parseFloat(document.getElementById("ratio").value);
+            : Math.max(0, parseFloat(document.getElementById("ratio").value));
 
         drawWorld(tx, ty, hd);
 
         const targetOmega = (targetRpm * 2 * Math.PI) / 60;
-        const initialOmega = (initialRpm * 2 * Math.PI) / 60;
         const angleRad = (angleDeg * Math.PI) / 180;
         const delay = 1 / bps;
         const startX = 40;
         const startY = canvas.height - 40;
+        const wFreeRated = (motor.free * 2 * Math.PI) / 60;
+        const kv = wFreeRated / 12.0;
 
-        // --- Spin Up Time Calculation ---
+        // --- Duty Cycle Logic ---
+        const iHold = motor.stallCurrent * 0.05;
+        const vBemfTarget = (targetOmega * gear) / kv;
+        const vResistive =
+          iHold * (rInternal + R_BRANCH) +
+          (nMotors * iHold + driveCurrent) * R_SHARED;
+        const vReq = vBemfTarget + vResistive;
+        const dutyCycle = vReq / busVoltageInput;
+
+        const dutyEl = document.getElementById("stat-duty");
+        const dutyTip = document.getElementById("tip-duty-advice");
+        const dutyPct = Math.round(dutyCycle * 100);
+
+        let dutyStatus = "good";
+        if (dutyCycle > 1.0) {
+          dutyEl.textContent = "> 100% (Unreachable)";
+          dutyTip.innerHTML =
+            "<span class='text-red-300'>CRITICAL: Motor cannot reach Target RPM. Increase Voltage, Decrease Gear Ratio, or use faster motors.</span>";
+          dutyStatus = "bad";
+        } else if (dutyCycle > 0.9) {
+          dutyEl.textContent = `${dutyPct}% (Warning)`;
+          dutyTip.innerHTML =
+            "<span class='text-orange-300'>WARNING: Motor saturated. Recovery will be sluggish. Recommended: Decrease Gear Ratio.</span>";
+          dutyStatus = "bad";
+        } else if (dutyCycle < 0.8) {
+          dutyEl.textContent = `${dutyPct}% (Good)`;
+          dutyTip.innerHTML =
+            "<span class='text-emerald-300'>OPTIMAL: Good voltage overhead allows aggressive PID recovery.</span>";
+          dutyStatus = "good";
+        } else {
+          dutyEl.textContent = `${dutyPct}% (Marginal)`;
+          dutyTip.innerHTML =
+            "<span class='text-orange-300'>ACCEPTABLE: But performance may suffer at end-of-match voltage.</span>";
+          dutyStatus = "warn";
+        }
+        updateStatStatus("box-duty", "icon-duty", dutyStatus);
+
+        // ==========================================
+        // ADVANCED SPIN UP LOGIC (PID + Friction + Ramp)
+        // ==========================================
+
+        // 1. Setup Constants
+        const rampTime = Math.max(
+          0,
+          parseFloat(document.getElementById("rampRateNum").value),
+        );
+        const frictionAmps = Math.max(
+          0,
+          parseFloat(document.getElementById("frictionPreset").value),
+        );
+
+        // Calculate Mechanical Friction Torque (Constant Load)
+        // Torque = Kt * I * G * N
+        // Friction opposes motion, so it acts as a negative torque.
+        const frictionTorque = frictionAmps * motor.kt * nMotors * gear;
+
+        // Calculate Aerodynamic Drag Constant (Air Resistance Load)
+        // Heuristic: At Free Speed, motor uses ~10% torque just to fight windage.
+        const maxTorque = motor.stall * nMotors * gear * GEARBOX_EFF;
+        const maxRPM = motor.free / gear;
+        const maxOmega = (maxRPM * 2 * Math.PI) / 60;
+        const dragConstant = (maxTorque * 0.1) / (maxOmega * maxOmega);
+
+        // 2. Simulation Loop Variables
         let spinUpTime = 0;
-        let spinOmega = initialOmega;
-        const spinDt = 0.005; // 5ms steps
-        let unreachable = false;
+        let spinOmega = 0; // Start at 0
+        let appliedVoltage = 0; // Voltage actually reaching motor terminals (after Ramp)
 
-        if (targetRpm > motor.free / gear) {
-          unreachable = true;
-        } else if (spinOmega < targetOmega) {
+        // Slew Rate Limiter: Max Volts per Second allowed
+        const maxVoltageSlew =
+          rampTime > 0 ? busVoltageInput / rampTime : 99999;
+
+        const spinDt = 0.002; // 2ms Resolution (Standard FRC Loop Cycle)
+        let spinUnreachable = false;
+
+        // 3. The Loop
+        // Check theoretical limit first
+        if (targetOmega > (busVoltageInput * kv) / gear) {
+          spinUnreachable = true;
+        } else {
           let stallCount = 0;
-          while (spinOmega < targetOmega) {
-            const tq = getSystemTorque(
-              spinOmega,
-              motor,
-              iLimitPerMotor,
-              nMotors,
-              gear,
-            );
-            const alpha = tq / moi;
 
-            if (alpha <= 0.001) {
+          // Accelerate until we settle at 99% of target
+          while (spinOmega < targetOmega * 0.99) {
+            // --- A. PID CONTROLLER (Bang-Bang with Ramp) ---
+            const currentRpm = (spinOmega * 60) / (2 * Math.PI);
+            const error = targetRpm - currentRpm;
+            // Bang-Bang: Full voltage if error exists
+            let commandVoltage = error > 0 ? busVoltageInput : 0;
+
+            // --- B. RAMP RATE LIMITER (Soft Start) ---
+            const maxChange = maxVoltageSlew * spinDt;
+            if (commandVoltage > appliedVoltage + maxChange) {
+              appliedVoltage += maxChange;
+            } else if (commandVoltage < appliedVoltage - maxChange) {
+              appliedVoltage -= maxChange;
+            } else {
+              appliedVoltage = commandVoltage;
+            }
+            
+            let effectiveLimit = spinUpLimit;
+
+            // Clamp to physical battery voltage
+            appliedVoltage = Math.max(
+              0,
+              Math.min(appliedVoltage, busVoltageInput),
+            );
+
+            // --- C. ELECTRICAL SOLVER (Branch Circuit) ---
+            const motorOmega = spinOmega * gear;
+            const vBemf = motorOmega / kv;
+
+            // Use appliedVoltage (Controller Output) vs DriveCurrent (System Load)
+            let iPhys = calculateSingleMotorCurrent(
+              appliedVoltage,
+              driveCurrent,
+              vBemf,
+              rInternal,
+              nMotors,
+            );
+            const actualI = Math.min(iPhys, effectiveLimit);
+
+            // --- D. TORQUE BALANCE (Newton's 2nd Law) ---
+            // Positive: Motor Drive
+            const motorT = actualI * motor.kt * nMotors * gear * GEARBOX_EFF;
+
+            // Negative: Aerodynamic Drag (Varies with Speed^2)
+            const aeroT = dragConstant * spinOmega * spinOmega;
+
+            // Negative: System Friction (Constant)
+            const systemFrictionT = frictionTorque;
+
+            // Net Torque = Drive - Drag - Friction
+            let netTorque = motorT - aeroT - systemFrictionT;
+
+            // Physics clamp: Friction cannot accelerate the wheel backwards from stop
+            if (netTorque < 0 && spinOmega <= 0) netTorque = 0;
+
+            // --- E. INTEGRATE ---
+            const alpha = netTorque / moi;
+
+            // Stall Detection
+            if (alpha <= 0.001 && spinOmega < targetOmega * 0.99) {
               stallCount++;
-              if (stallCount > 100) {
-                unreachable = true;
+              if (stallCount > 200) {
+                // 0.4s stall timeout
+                spinUnreachable = true;
                 break;
               }
             } else {
@@ -1109,63 +2030,87 @@
 
             spinOmega += alpha * spinDt;
             spinUpTime += spinDt;
-            if (spinUpTime > 30.0) {
-              unreachable = true;
+
+            if (spinUpTime > 15.0) {
+              spinUnreachable = true;
               break;
             }
           }
         }
 
         const spinUpEl = document.getElementById("stat-spin-up");
-        if (unreachable) {
-          spinUpEl.textContent = "> 30s / Limit";
-          spinUpEl.classList.add("text-red-500");
-          spinUpEl.classList.remove("text-blue-600");
+        const spinTip = document.getElementById("tip-spinup-advice");
+        let spinStatus = "good";
+
+        if (spinUnreachable) {
+          spinUpEl.textContent = "Unreachable";
+          spinTip.innerHTML =
+            "<span class='text-red-300'>Target RPM exceeds the motor's free speed. Decrease Gear Ratio or Increase Voltage.</span>";
+          spinStatus = "bad";
         } else {
           spinUpEl.textContent = spinUpTime.toFixed(2) + " s";
-          spinUpEl.classList.remove("text-red-500");
-          spinUpEl.classList.add("text-blue-600");
+          if (spinUpTime > 3.0) {
+            spinTip.innerHTML =
+              "<span class='text-orange-300'>Slow Spin-up. Reduce MOI, Increase Current Limit, or Add Motors.</span>";
+            spinStatus = "warn";
+          } else {
+            spinTip.innerHTML =
+              "<span class='text-emerald-300'>Fast Spin-up. System is responsive.</span>";
+            spinStatus = "good";
+          }
         }
+        updateStatStatus("box-spin-up", "icon-spin-up", spinStatus);
 
-        // --- Burst Simulation ---
-        let currentOmega = targetOmega;
-        let minOmegaSeen = targetOmega; // Track actual lowest RPM
+        // --- Idle Calculations (Simplified for brevity) ---
+        // reused from above: maxTorque, maxRPM, maxOmega, dragConstant
+        const idleOmega = (idleRpm * 2 * Math.PI) / 60;
+        const idleDragTorque = dragConstant * idleOmega * idleOmega;
+        let idleCurrentTotal =
+          idleDragTorque / (motor.kt * gear * nMotors * GEARBOX_EFF);
+        idleCurrentTotal = Math.max(idleCurrentTotal, 0);
+        const idleCopperLoss =
+          Math.pow(idleCurrentTotal / nMotors, 2) * rInternal * nMotors;
+        const idleIronLoss = 20 * (idleRpm / 6000) * nMotors;
+        const totalIdleWatts = idleCopperLoss + idleIronLoss;
+        const keTarget = 0.5 * moi * targetOmega * targetOmega;
+        const spinUpCostJoules = keTarget * 2.5;
+        let breakevenTime = spinUpCostJoules / totalIdleWatts;
+        if (totalIdleWatts < 1) breakevenTime = 999;
+        document.getElementById("stat-idle-power").textContent =
+          Math.round(totalIdleWatts) + " W";
+        const bkTime = Math.round(breakevenTime);
+        document.getElementById("stat-breakeven").textContent = bkTime + " s";
+        updateStatStatus("box-breakeven", "icon-breakeven", "neutral");
+
+        // --- Burst Simulation (Using Initial RPM) ---
+        let currentOmega = targetOmega; // Changed from initialOmega to targetOmega
+        let minOmegaSeen = targetOmega;
         let hits = 0;
         let velocities = [];
         let peakCurrentTotal = 0;
         let totalAmpsHistory = 0;
+        let totalHeatJoule = 0;
         let totalSpinEnergy = 0;
         let totalLaunchEnergy = 0;
         let finalBallSpin = 0;
-
         let rpmHistory = [];
         let currentHistory = [];
 
         for (let i = 0; i < burstCount; i++) {
           const vSurfaceMain = currentOmega * WHEEL_RADIUS;
           const vSurfaceTop = vSurfaceMain * topRatio;
-
-          // HOOD VS DUAL LOGIC (v5.1 Fix)
           let vLaunch, spinRadS;
-
           if (type === "hood") {
-            // Hood Mode: Ball rolls against wall. v ~ vSurface * eff
-            // Using decoupled etaV for velocity calculation
             vLaunch = vSurfaceMain * etaV;
-            // Spin approximation for hood (rolling w/ slip) - usually around 80% of ideal rolling
-            spinRadS = (vLaunch / ballRadius) * 0.8;
+            spinRadS = (vSurfaceMain * etaV) / ballRadius;
           } else {
-            // Dual Mode: Average of two surfaces
             vLaunch = ((vSurfaceMain + vSurfaceTop) / 2) * etaV;
-            spinRadS = (vSurfaceMain - vSurfaceTop) / (ballRadius * 2);
+            spinRadS = ((vSurfaceMain - vSurfaceTop) / (2 * ballRadius)) * etaV;
           }
-
           velocities.push(vLaunch);
           finalBallSpin = spinRadS;
-
           const hue = (200 + i * 15) % 360;
           const opacity = burstCount > 50 ? 0.6 : 0.8;
-
           if (
             drawParabola(
               vLaunch,
@@ -1178,65 +2123,52 @@
               spinRadS,
               ballDiaM,
               ballCrossArea,
+              m,
               `hsla(${hue}, 80%, 50%, ${opacity})`,
             )
           )
             hits++;
-
-          // Step 1: Energy Accounting
           const ballKE_Trans = 0.5 * m * vLaunch * vLaunch;
-          // Updated Ball MOI to 0.55 (thick shell) approx for foam ball
-          const ballI = 0.55 * m * ballRadius * ballRadius;
+          const ballI = ballInertiaCoeff * m * ballRadius * ballRadius;
           const ballKE_Rot = 0.5 * ballI * spinRadS * spinRadS;
-
           totalLaunchEnergy += ballKE_Trans;
           totalSpinEnergy += ballKE_Rot;
-
-          // Use decoupled ETA_E for energy extraction
           const energyExtracted = (ballKE_Trans + ballKE_Rot) / ETA_E;
-
           const sysKE = 0.5 * moi * currentOmega * currentOmega;
           let energyAfter = sysKE - energyExtracted;
           currentOmega =
             energyAfter > 0 ? Math.sqrt((2 * energyAfter) / moi) : 0;
-
           if (currentOmega < minOmegaSeen) minOmegaSeen = currentOmega;
-
-          // Step 2: Recovery (Integration)
           const subSteps = 20;
           const dt = delay / subSteps;
-
           for (let s = 0; s < subSteps; s++) {
             const motorOmega = currentOmega * gear;
-            let torquePotential =
-              motor.stall *
-              (1 - motorOmega / ((motor.free * 2 * Math.PI) / 60));
-            if (torquePotential < 0) torquePotential = 0;
-
-            let currentNeeded = torquePotential / motor.kt;
-            let actualI = Math.min(iLimitPerMotor, currentNeeded);
-
-            if (actualI * nMotors > peakCurrentTotal)
-              peakCurrentTotal = actualI * nMotors;
-            totalAmpsHistory += actualI * nMotors * dt;
-
-            let actualTorque = actualI * motor.kt;
-            const appliedTorqueSystem =
-              actualTorque * nMotors * gear * GEARBOX_EFF;
-
-            currentOmega = Math.min(
-              targetOmega,
-              currentOmega + (appliedTorqueSystem / moi) * dt,
+            const vBemf = motorOmega / kv;
+            let iPhys = calculateSingleMotorCurrent(
+              busVoltageInput,
+              driveCurrent,
+              vBemf,
+              rInternal,
+              nMotors,
             );
+            const actualI = Math.min(iPhys, iLimitPerMotor);
+            const systemAmps = actualI * nMotors;
+            if (systemAmps > peakCurrentTotal) peakCurrentTotal = systemAmps;
+            totalAmpsHistory += systemAmps * dt;
+            const heatWatts = actualI * actualI * rInternal * nMotors;
+            totalHeatJoule += heatWatts * dt;
+            const torque = actualI * motor.kt * nMotors * gear * GEARBOX_EFF;
+            const alpha = torque / moi;
+            currentOmega = Math.min(targetOmega, currentOmega + alpha * dt); // Recovery capped at Target
 
             if (burstCount > 50) {
               if (s % 5 === 0) {
                 rpmHistory.push((currentOmega * 60) / (2 * Math.PI));
-                currentHistory.push(actualI * nMotors);
+                currentHistory.push(systemAmps);
               }
             } else {
               rpmHistory.push((currentOmega * 60) / (2 * Math.PI));
-              currentHistory.push(actualI * nMotors);
+              currentHistory.push(systemAmps);
             }
           }
         }
@@ -1249,10 +2181,6 @@
 
         document.getElementById("stat-spin").textContent =
           Math.round(spinRPM) + " RPM";
-        document.getElementById("stat-spin-e").textContent =
-          spinPct.toFixed(1) + "%";
-        document.getElementById("stat-eff-i").textContent =
-          totalAmpsHistory.toFixed(1);
         document.getElementById("stat-hits").textContent =
           `${Math.round((hits / burstCount) * 100)}%`;
         document.getElementById("stat-peak-i").textContent =
@@ -1261,19 +2189,206 @@
           Math.round(minRPM) + " RPM";
         document.getElementById("stat-exit-v").textContent =
           velocities[velocities.length - 1].toFixed(1) + " m/s";
+        document.getElementById("stat-heat").textContent =
+          Math.round(totalHeatJoule) + " J";
+
+        // --- V6.1 MATCH CONSUMPTION CALC ---
+        // 1. Initial Spin Up Energy (0 -> Idle)
+        // KE_idle = 0.5 * I * w_idle^2
+        // Electrical Cost ~= KE * 2.5 (heuristic for resistive loss during accel)
+        // Ah = Energy(J) / Voltage / 3600
+        const keIdle = 0.5 * moi * idleOmega * idleOmega;
+        const initialSpinUpJoules = keIdle * 2.5;
+        const initialAh = initialSpinUpJoules / busVoltageInput / 3600;
+
+        // 2. Burst Energy (Transition Idle->Target + Firing)
+        // Transition Energy: KE_target - KE_idle
+        const keTargetFull = 0.5 * moi * targetOmega * targetOmega;
+        let transitionJoules = (keTargetFull - keIdle) * 2.5;
+        if (transitionJoules < 0) transitionJoules = 0; // Braking/Coasting assumed free/regenerative neglected
+
+        // Firing Energy: The simulation loop calculated 'totalAmpsHistory' (Amp-Seconds) for 1 burst
+        const firingAh = totalAmpsHistory / 3600;
+
+        // Transition Current: Approximate avg current during transition = Stall/2?
+        // Better: use energy. Ah = Joules / Volts / 3600
+        const transitionAh = transitionJoules / busVoltageInput / 3600;
+
+        const ahPerBurst = transitionAh + firingAh;
+
+        // 3. Idle Energy
+        // Total Match Time = 150s
+        // Time in Bursts:
+        //    Transition Time: Approx spinUpTime (0->Target) * (Target-Idle)/Target?
+        //    Let's use the spinUpTime metric roughly scaled, or just assume it's small (1s)
+        //    Burst Duration = burstCount * delay
+        const burstDuration = burstCount * delay;
+        const estimatedTransitionTime =
+          spinUpTime * ((targetRpm - idleRpm) / targetRpm); // Rough scale
+        const totalBurstTime =
+          burstsPerMatch *
+          (Math.max(0, estimatedTransitionTime) + burstDuration);
+
+        const idleTime = Math.max(0, 150 - totalBurstTime);
+        // Idle Power = totalIdleWatts. Ah = Watts * Hours / Volts
+        const idleAh = (totalIdleWatts * (idleTime / 3600)) / busVoltageInput;
+
+        // TOTAL
+        const totalMatchAh = initialAh + burstsPerMatch * ahPerBurst + idleAh;
+
+        const matchEnergyEl = document.getElementById("stat-match-energy");
+        matchEnergyEl.textContent = totalMatchAh.toFixed(2) + " Ah";
+
+        const matchTip = document.getElementById("tip-match-advice");
+        if (totalMatchAh > 15) {
+          matchTip.innerHTML =
+            "<span class='text-red-300'>CRITICAL: Consumes >15Ah. Nearly drains a standard FRC battery.</span>";
+          updateStatStatus("box-match-energy", "icon-match-energy", "bad");
+        } else if (totalMatchAh > 8) {
+          matchTip.innerHTML =
+            "<span class='text-orange-300'>Heavy Load. Ensure battery is fresh.</span>";
+          updateStatStatus("box-match-energy", "icon-match-energy", "warn");
+        } else {
+          matchTip.innerHTML =
+            "<span class='text-emerald-300'>Efficient. Safe for standard 18Ah battery.</span>";
+          updateStatStatus("box-match-energy", "icon-match-energy", "good");
+        }
+
+        // Dynamic Advice
+        const hitTip = document.getElementById("tip-success-advice");
+        const pctHits = (hits / burstCount) * 100;
+        let hitsStatus = "good";
+        if (pctHits < 90) {
+          hitTip.innerHTML =
+            "<span class='text-orange-300'>Improve consistency by increasing MOI (reduce RPM drop) or increasing Motor Torque (faster recovery).</span>";
+          hitsStatus = pctHits < 50 ? "bad" : "warn";
+        } else
+          hitTip.innerHTML =
+            "<span class='text-emerald-300'>Excellent consistency.</span>";
+        updateStatStatus("box-hits", "icon-hits", hitsStatus);
+
+        const minRpmTip = document.getElementById("tip-minrpm-advice");
+        const drop = targetRpm - minRPM;
+        let minRpmStatus = "good";
+        if (drop > 1000) {
+          minRpmTip.innerHTML = `<span class='text-red-300'>CRITICAL: Dropping ${Math.round(drop)} RPM. System effectively stalling. Increase MOI or Motors.</span>`;
+          minRpmStatus = "bad";
+        } else if (drop > 500) {
+          minRpmTip.innerHTML = `<span class='text-orange-300'>Dropping ${Math.round(drop)} RPM per burst. Increase MOI to stabilize.</span>`;
+          minRpmStatus = "warn";
+        } else
+          minRpmTip.innerHTML =
+            "<span class='text-emerald-300'>Stable RPM holding.</span>";
+        updateStatStatus("box-min-e", "icon-min-e", minRpmStatus);
+
+        const heatTip = document.getElementById("tip-heat-advice");
+        let heatStatus = "good";
+        if (totalHeatJoule > 10000) {
+          heatTip.innerHTML =
+            "<span class='text-red-300'>CRITICAL: Extreme heating (>10kJ). Motors risk burnout quickly.</span>";
+          heatStatus = "bad";
+        } else if (totalHeatJoule > 5000) {
+          heatTip.innerHTML =
+            "<span class='text-orange-300'>WARNING: High heating. Reduce burst duration or add motors to share load.</span>";
+          heatStatus = "warn";
+        } else
+          heatTip.innerHTML =
+            "<span class='text-emerald-300'>Thermal load acceptable.</span>";
+        updateStatStatus("box-heat", "icon-heat", heatStatus);
+
+        const currentTip = document.getElementById("tip-current-advice");
+        let currentStatus = "good";
+        if (peakCurrentTotal > 120) {
+          currentTip.innerHTML =
+            "<span class='text-red-300'>WARNING: Exceeds 120A main breaker rating. Risk of trip.</span>";
+          currentStatus = "bad";
+        } else if (peakCurrentTotal > 80) {
+          currentTip.innerHTML =
+            "<span class='text-orange-300'>High Load. Ensure robust wiring.</span>";
+          currentStatus = "warn";
+        } else
+          currentTip.innerHTML =
+            "<span class='text-emerald-300'>Within electrical limits.</span>";
+        updateStatStatus("box-peak-i", "icon-peak-i", currentStatus);
+
+        // --- V6.0 OVERALL STATUS LOGIC ---
+        const overallBox = document.getElementById("box-overall");
+        const overallText = document.getElementById("stat-overall");
+        const overallIcon = document.getElementById("icon-overall");
+        const overallTip = document.getElementById("tip-overall-advice");
+
+        let errors = [];
+        let warnings = [];
+
+        // 1. Feasibility Check
+        if (!isMoiPossible)
+          errors.push(
+            "Mechanical: Flywheel dimensions too small for target MOI.",
+          );
+
+        // 2. Control Check
+        if (dutyStatus === "bad")
+          errors.push(
+            "Electrical: Motor saturated (Duty Cycle > 90%). System cannot reach speed.",
+          );
+        else if (dutyStatus === "warn")
+          warnings.push(
+            "Electrical: Low voltage headroom. Performance may dip at end of match.",
+          );
+
+        // 3. Spin Up Check
+        if (spinStatus === "bad")
+          errors.push("Performance: Target RPM unreachable (Speed limit).");
+        else if (spinStatus === "warn")
+          warnings.push("Performance: Spin up takes > 3s. Slow response time.");
+
+        // 4. Heat Check
+        if (heatStatus === "bad")
+          errors.push("Thermal: Motor heating critical. Risk of burnout.");
+        else if (heatStatus === "warn")
+          warnings.push("Thermal: High heat generation.");
+
+        // 5. Electrical Check
+        if (currentStatus === "bad")
+          errors.push(
+            "Electrical: Peak current > 120A. Main breaker trip risk.",
+          );
+        else if (currentStatus === "warn")
+          warnings.push("Electrical: High current draw.");
+
+        // 6. Consistency
+        if (hitsStatus === "bad")
+          errors.push("Accuracy: Success rate < 50%. System ineffective.");
+        else if (hitsStatus === "warn")
+          warnings.push("Accuracy: Success rate < 90%. Inconsistent shots.");
+
+        // Determine Overall State
+        overallBox.classList.remove(
+          "status-good",
+          "status-warn",
+          "status-bad",
+          "status-neutral",
+        );
+
+        if (errors.length > 0) {
+          overallBox.classList.add("status-bad");
+          overallText.textContent = "NO GO";
+          overallIcon.textContent = "✕";
+          overallTip.innerHTML = `<ul class='list-disc pl-4 text-red-300'><li>${errors.join("</li><li>")}</li></ul>`;
+        } else if (warnings.length > 0) {
+          overallBox.classList.add("status-warn");
+          overallText.textContent = "MARGINAL";
+          overallIcon.textContent = "⚠";
+          overallTip.innerHTML = `<ul class='list-disc pl-4 text-orange-300'><li>${warnings.join("</li><li>")}</li></ul>`;
+        } else {
+          overallBox.classList.add("status-good");
+          overallText.textContent = "READY";
+          overallIcon.textContent = "✓";
+          overallTip.textContent =
+            "System nominal. Good headroom, thermal profile, and consistency.";
+        }
 
         drawMonitor(rpmHistory, currentHistory, targetRpm);
-
-        const chip = document.getElementById("status-chip");
-        if (hits === burstCount) {
-          chip.textContent = "STABLE BURST";
-          chip.className =
-            "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-600";
-        } else {
-          chip.textContent = "RECOVERY DROOP";
-          chip.className =
-            "text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-600";
-        }
       }
 
       function drawParabola(
@@ -1287,77 +2402,54 @@
         spin,
         ballDia,
         ballArea,
+        mass,
         color,
       ) {
         const vx0 = v0 * Math.cos(theta);
         const vy0 = v0 * Math.sin(theta);
         let hit = false;
-
         let x = x0;
         let y = y0;
         let vx = vx0;
         let vy = vy0;
-
         ctx.beginPath();
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.5;
         ctx.moveTo(x0, y0);
-
         const dt = 0.008;
         for (let t = 0; t < 6; t += dt) {
           const vMag = Math.sqrt(vx * vx + vy * vy);
-
-          // Stability guard for apex (vertical shots)
           if (vMag < 0.001) break;
-
-          // Forces
-          const fGravity = GRAVITY; // mass cancels out in F=ma for gravity, but needed for drag/lift
-          const fLift = LIFT_COEFFICIENT * vMag * spin; // Proportional to v and spin
-
-          // Drag Force: 0.5 * rho * v^2 * Cd * A
-          // We need acceleration: F/m.  Let's assume m ~ 0.27 (standard ball) for drag accel calc
-          // or ideally use the ballMass input.
-          const mass =
-            parseFloat(document.getElementById("ballMass").value) || 0.27;
           const fDrag =
             0.5 * AIR_DENSITY * vMag * vMag * DRAG_COEFFICIENT * ballArea;
           const aDrag = fDrag / mass;
-
-          // Acceleration Components
-          // Drag opposes velocity
+          const spinRatio = (Math.abs(spin) * (ballDia / 2)) / vMag;
+          let cl = 0.3 * spinRatio;
+          if (cl > 0.35) cl = 0.35;
+          const fLift = 0.5 * AIR_DENSITY * ballArea * cl * vMag * vMag;
+          const aLift = fLift / mass;
           const axDrag = -(vx / vMag) * aDrag;
           const ayDrag = -(vy / vMag) * aDrag;
-
-          // Lift is perpendicular to velocity
-          const axLift = -(vy / vMag) * fLift;
-          const ayLift = (vx / vMag) * fLift;
-
+          const axLift = -(vy / vMag) * aLift;
+          const ayLift = (vx / vMag) * aLift;
           const ax = axDrag + axLift;
           const ay = ayDrag + ayLift - GRAVITY;
-
           vx += ax * dt;
           vy += ay * dt;
-
           const prevY = y;
           x += vx * dt * PIXELS_PER_METER;
           y -= vy * dt * PIXELS_PER_METER;
-
           if (y > y0 + 10 || x > canvas.width) break;
-
           const realY = (y0 - y) / PIXELS_PER_METER;
           const realX = (x - x0) / PIXELS_PER_METER;
           const prevRealY = (y0 - prevY) / PIXELS_PER_METER;
-
-          // Hit Detection with Ball Size
           if (
             (prevRealY <= ty && realY >= ty) ||
             (prevRealY >= ty && realY <= ty)
           ) {
-            // Check margins accounting for ball size
             const margin = (hd - ballDia) / 2;
             if (Math.abs(realX - tx) <= margin && margin > 0) hit = true;
           }
-
           ctx.lineTo(x, y);
         }
         ctx.stroke();
