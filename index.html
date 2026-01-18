@@ -203,7 +203,7 @@
       >
         <div>
           <h1 class="text-3xl font-black text-slate-900 tracking-tight">
-            FRC SHOOTER ANALYTICS <span class="text-blue-600">v7.0</span>
+            FRC SHOOTER ANALYTICS <span class="text-blue-600">v7.1</span>
           </h1>
           <p class="text-slate-500 font-medium italic">
             Engineering Grade: Branch Circuits, C_L Curve & Match Strategy
@@ -241,7 +241,7 @@
               </h3>
               <div class="space-y-3">
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="shooterType">
                     Type
                     <div class="input-tooltip">
                       Defines the mechanical interaction. Hoods generate
@@ -257,7 +257,7 @@
                   </div>
                 </div>
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="effVelocity">
                     Velocity Efficiency (Slip)
                     <div class="input-tooltip">
                       Efficiency of velocity transfer (surface speed to ball
@@ -287,7 +287,7 @@
                   </p>
                 </div>
                 <div id="ratioControl">
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="ratio">
                     Top/Bottom Speed Ratio
                     <div class="input-tooltip">
                       Ratio of Top Roller surface speed to Bottom Roller surface
@@ -315,6 +315,16 @@
                     Ratio 1.0 = Knuckleball. Ratio < 1 = Backspin.
                   </p>
                 </div>
+                <div>
+                   <div class="slider-label" data-param="feederSpeed">
+                       Feeder Speed (m/s)
+                       <div class="input-tooltip">Velocity of ball entering the shooter. Reduces load on flywheel.</div>
+                   </div>
+                   <div class="input-row">
+                       <input type="range" id="feederSpeed" min="0" max="15" step="0.5" value="3">
+                       <input type="number" id="feederSpeedNum" step="0.5" min="0">
+                   </div>
+                </div>
               </div>
             </div>
 
@@ -325,7 +335,7 @@
               </h3>
               <div class="space-y-3">
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="motorPreset">
                     Motor Model
                     <div class="input-tooltip">
                       Select the motor type to use its specific
@@ -348,7 +358,7 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <div class="slider-label">
+                    <div class="slider-label" data-param="motorCount">
                       Num Motors
                       <div class="input-tooltip">
                         Number of motors mechanically linked to drive the main
@@ -374,7 +384,7 @@
                     />
                   </div>
                   <div>
-                    <div class="slider-label">
+                    <div class="slider-label" data-param="currentLimit">
                       Stator Limit (A)
                       <div class="input-tooltip">
                         Software Current Limit applied to the motor controller
@@ -401,7 +411,7 @@
                   </div>
                 </div>
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="sysVoltage">
                     Battery Voltage (Resting)
                     <div class="input-tooltip">
                       Resting battery voltage. Use 12.5V for fresh battery,
@@ -426,28 +436,33 @@
                     />
                   </div>
                 </div>
-                <div class="flex items-center gap-2 mt-1">
-                  <input
-                    type="checkbox"
-                    id="simDriveLoad"
-                    class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                    checked
-                  />
-                  <label
-                    for="simDriveLoad"
-                    class="text-[10px] font-bold text-slate-600 uppercase cursor-help relative group"
-                  >
-                    Add Drivetrain Load (150A)
-                    <div
-                      class="input-tooltip group-hover:opacity-100 group-hover:visible"
-                    >
-                      Simulates a 150A draw from the drivetrain, causing
-                      significant system voltage sag.
+                <div class="mt-2">
+                  <div class="slider-label" data-param="simDriveLoad">
+                    System Base Load (A)
+                    <div class="input-tooltip">
+                      Total current draw from other active systems (Drivetrain, Intake, Feeders). Reduces available voltage.
                     </div>
-                  </label>
+                  </div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="simDriveLoad"
+                      min="0"
+                      max="300"
+                      step="10"
+                      value="100"
+                    />
+                    <input
+                      type="number"
+                      id="simDriveLoadNum"
+                      step="10"
+                      min="0"
+                      max="300"
+                    />
+                  </div>
                 </div>
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="gearRatio">
                     Gearing (Ratio : 1)
                     <div class="input-tooltip">
                       Gear reduction ratio. >1.0 slows the wheel down but
@@ -483,7 +498,7 @@
               <div class="space-y-3">
                 <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <div class="slider-label">
+                    <div class="slider-label" data-param="rampRateNum">
                       Voltage Ramp (sec)
                       <div class="input-tooltip">
                         Time to ramp from 0V to 12V. Default 0.05s protects
@@ -500,7 +515,7 @@
                     />
                   </div>
                   <div>
-                    <div class="slider-label">
+                    <div class="slider-label" data-param="frictionPreset">
                       Mechanical Quality
                       <div class="input-tooltip">
                         Simulates friction/drag in the system.
@@ -518,7 +533,7 @@
                   </div>
                 </div>
                 <div class="mt-2">
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="spinUpCurrentLimit">
                     Spin Up Current Limit (A)
                     <div class="input-tooltip">
                       Stator Current limit applied during spin-up.
@@ -553,7 +568,7 @@
               </h3>
               <div class="space-y-2">
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="moi">
                     Total System MOI (kg·m²)
                     <div class="input-tooltip">
                       Total rotational inertia of the system. Higher MOI resists
@@ -587,7 +602,7 @@
                   </h4>
                   <div class="grid grid-cols-2 gap-2 mb-2">
                     <div>
-                      <div class="slider-label">
+                      <div class="slider-label" data-param="designOD">
                         Max OD (m)
                         <div class="input-tooltip">
                           Outer Diameter of the flywheel ring.
@@ -603,7 +618,7 @@
                       />
                     </div>
                     <div>
-                      <div class="slider-label">
+                      <div class="slider-label" data-param="designWidth">
                         Width (mm)
                         <div class="input-tooltip">
                           Thickness of the flywheel ring.
@@ -620,7 +635,7 @@
                     </div>
                   </div>
                   <div class="mb-2">
-                    <div class="slider-label">
+                    <div class="slider-label" data-param="designMat">
                       Material
                       <div class="input-tooltip">
                         Material density used to calculate mass and MOI.
@@ -659,7 +674,7 @@
 
                 <div class="mt-4 grid grid-cols-2 gap-2">
                   <div>
-                    <div class="slider-label">
+                    <div class="slider-label" data-param="targetRpm">
                       Target RPM
                       <div class="input-tooltip">
                         Target speed for the shot. The PID controller attempts
@@ -684,7 +699,7 @@
                     </div>
                   </div>
                   <div>
-                    <div class="slider-label">
+                    <div class="slider-label" data-param="idleRpm">
                       Idle RPM
                       <div class="input-tooltip">
                         Speed to maintain while waiting. Useful for analyzing
@@ -706,7 +721,7 @@
                 </div>
 
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="angle">
                     Launch Angle (°)
                     <div class="input-tooltip">
                       Angle of the shooter relative to the floor.
@@ -740,7 +755,7 @@
               </h3>
               <div class="space-y-2">
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="burstCount">
                     Burst Size (Balls)
                     <div class="input-tooltip">
                       Total number of balls to simulate in the sequence.
@@ -759,7 +774,7 @@
                   </div>
                 </div>
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="bps">
                     Balls / Second
                     <div class="input-tooltip">
                       Rate of fire. Higher rates give the motor less time to
@@ -779,7 +794,7 @@
                   </div>
                 </div>
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="burstsPerMatch">
                     Bursts per Match
                     <div class="input-tooltip">
                       How many times you plan to fire a burst during a 2:30
@@ -805,7 +820,7 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <div class="slider-label">
+                    <div class="slider-label" data-param="ballMass">
                       Ball Mass (kg)
                       <div class="input-tooltip">
                         Mass of a single game piece.
@@ -828,7 +843,7 @@
                     />
                   </div>
                   <div>
-                    <div class="slider-label">
+                    <div class="slider-label" data-param="ballDia">
                       Ball Dia (m)
                       <div class="input-tooltip">
                         Diameter of the game piece.
@@ -853,7 +868,7 @@
                   </div>
                 </div>
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="ballInertiaType">
                     Ball Structure
                     <div class="input-tooltip">
                       Internal mass distribution coefficient. Solid spheres
@@ -880,7 +895,7 @@
               </h3>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="targetX">
                     Dist (m)
                     <div class="input-tooltip">
                       Horizontal distance from shooter to goal.
@@ -904,7 +919,7 @@
                   />
                 </div>
                 <div>
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="targetY">
                     Height (m)
                     <div class="input-tooltip">
                       Vertical height of the goal opening center.
@@ -928,7 +943,7 @@
                   />
                 </div>
                 <div class="col-span-2">
-                  <div class="slider-label">
+                  <div class="slider-label" data-param="hoopDia">
                     Hoop Dia (m)
                     <div class="input-tooltip">
                       Diameter of the goal opening. Used for hit detection.
@@ -1703,11 +1718,59 @@
         "designWidth",
         "effVelocity",
         "sysVoltage",
+        "feederSpeed",
         "simDriveLoad",
         "ballInertiaType",
         "burstsPerMatch",
         "spinUpCurrentLimit",
       ];
+
+      const PARAM_CONFIG = {
+        "shooterType": { label: "Type", tooltip: "Defines the mechanical interaction. Hoods generate backspin via rolling against a wall. Top Rollers use speed differential." },
+        "effVelocity": { label: "Velocity Efficiency (Slip)", tooltip: "Efficiency of velocity transfer (surface speed to ball exit speed). Accounts for slip, compression loss, and friction. Typical: 0.5-0.8." },
+        "ratio": { label: "Top/Bottom Speed Ratio", tooltip: "Ratio of Top Roller surface speed to Bottom Roller surface speed. 1.0 is equal (no spin). < 1.0 is backspin." },
+        "feederSpeed": { label: "Feeder Speed (m/s)", tooltip: "Velocity of ball entering the shooter. Reduces load on flywheel." },
+        "motorPreset": { label: "Motor Model", tooltip: "Select the motor type to use its specific Torque/RPM/Efficiency curves. 'FOC' variants are more efficient." },
+        "motorCount": { label: "Num Motors", tooltip: "Number of motors mechanically linked to drive the main flywheel mass." },
+        "currentLimit": { label: "Stator Limit (A)", tooltip: "Software Current Limit applied to the motor controller to protect the breaker and battery." },
+        "sysVoltage": { label: "Battery Voltage (Resting)", tooltip: "Resting battery voltage. Use 12.5V for fresh battery, 11.0V for end-of-match simulation." },
+        "simDriveLoad": { label: "System Base Load (A)", tooltip: "Total current draw from other active systems (Drivetrain, Intake, Feeders). Reduces available voltage." },
+        "gearRatio": { label: "Gearing (Ratio : 1)", tooltip: "Gear reduction ratio. >1.0 slows the wheel down but increases torque. 2.0 means motor spins 2x for 1 wheel rotation." },
+        "rampRateNum": { label: "Voltage Ramp (sec)", tooltip: "Time to ramp from 0V to 12V. Default 0.05s protects gears." },
+        "frictionPreset": { label: "Mechanical Quality", tooltip: "Simulates friction/drag in the system." },
+        "spinUpCurrentLimit": { label: "Spin Up Current Limit (A)", tooltip: "Stator Current limit applied during spin-up." },
+        "moi": { label: "Total System MOI (kg·m²)", tooltip: "Total rotational inertia of the system. Higher MOI resists speed changes (slower spin up, less drop per shot)." },
+        "designOD": { label: "Max OD (m)", tooltip: "Outer Diameter of the flywheel ring." },
+        "designWidth": { label: "Width (mm)", tooltip: "Thickness of the flywheel ring." },
+        "designMat": { label: "Material", tooltip: "Material density used to calculate mass and MOI." },
+        "targetRpm": { label: "Target RPM", tooltip: "Target speed for the shot. The PID controller attempts to reach this." },
+        "idleRpm": { label: "Idle RPM", tooltip: "Speed to maintain while waiting. Useful for analyzing power consumption vs restart cost." },
+        "angle": { label: "Launch Angle (°)", tooltip: "Angle of the shooter relative to the floor." },
+        "burstCount": { label: "Burst Size (Balls)", tooltip: "Total number of balls to simulate in the sequence." },
+        "bps": { label: "Balls / Second", tooltip: "Rate of fire. Higher rates give the motor less time to recover between shots." },
+        "burstsPerMatch": { label: "Bursts per Match", tooltip: "How many times you plan to fire a burst during a 2:30 match. Used for total energy calc." },
+        "ballMass": { label: "Ball Mass (kg)", tooltip: "Mass of a single game piece." },
+        "ballDia": { label: "Ball Dia (m)", tooltip: "Diameter of the game piece." },
+        "ballInertiaType": { label: "Ball Structure", tooltip: "Internal mass distribution coefficient. Solid spheres (Fuel) have lower inertia (0.4) than hollow shells (Cargo/Notes)." },
+        "targetX": { label: "Dist (m)", tooltip: "Horizontal distance from shooter to goal." },
+        "targetY": { label: "Height (m)", tooltip: "Vertical height of the goal opening center." },
+        "hoopDia": { label: "Hoop Dia (m)", tooltip: "Diameter of the goal opening. Used for hit detection." }
+      };
+
+      function updateLabels() {
+          for (const [id, config] of Object.entries(PARAM_CONFIG)) {
+              const labelEl = document.querySelector(`.slider-label[data-param="${id}"]`);
+              if (labelEl) {
+                  const tooltipDiv = labelEl.querySelector('.input-tooltip');
+                  if (tooltipDiv) {
+                      labelEl.childNodes[0].textContent = config.label + " ";
+                      tooltipDiv.textContent = config.tooltip;
+                  } else {
+                      labelEl.textContent = config.label;
+                  }
+              }
+          }
+      }
 
       function switchMode(mode) {
         const standardDiv = document.getElementById("standardMode");
@@ -2036,7 +2099,8 @@
           ballDiaM: Math.max(0.01, readNum("ballDia", 0.15)),
           ballInertiaCoeff: readNum("ballInertiaType", 0.4),
           busVoltageInput: busV,
-          simDriveLoad: document.getElementById("simDriveLoad").checked,
+          simDriveLoad: Math.max(0, readNum("simDriveLoad", 0)),
+          vFeed: Math.max(0, readNum("feederSpeed", 0)),
           etaV: Math.max(0.1, readNum("effVelocity", 0.5)),
           shooterType: document.getElementById("shooterType").value,
           ratio: Math.max(0, readNum("ratio", 1.0)),
@@ -2047,11 +2111,11 @@
 
       function calculatePhysics(inputs, options = { draw: false, ctx: null }) {
         // Unpack basics
-        const { motorPreset, ballMass, nMotors, gear, moi, targetRpm, idleRpm, angleDeg, bps, tx, ty, hd, iLimitPerMotor, spinUpLimit, burstCount, burstsPerMatch, ballDiaM, ballInertiaCoeff, busVoltageInput, simDriveLoad, etaV, shooterType, ratio, rampTime, frictionAmps } = inputs;
+        const { motorPreset, ballMass, nMotors, gear, moi, targetRpm, idleRpm, angleDeg, bps, tx, ty, hd, iLimitPerMotor, spinUpLimit, burstCount, burstsPerMatch, ballDiaM, ballInertiaCoeff, busVoltageInput, simDriveLoad, vFeed, etaV, shooterType, ratio, rampTime, frictionAmps } = inputs;
         
         const motor = MOTOR_DATA[motorPreset];
         const rInternal = 12.0 / motor.stallCurrent;
-        const driveCurrent = simDriveLoad ? 150.0 : 0.0;
+        const driveCurrent = simDriveLoad;
         
         // MOI Check (Metadata)
         const ballRadius = ballDiaM / 2;
@@ -2199,12 +2263,30 @@
             const didHit = simulateTrajectory(vLaunch, angleRad, startX, startY, tx, ty, hd, spinRadS, ballDiaM, ballCrossArea, ballMass, `hsla(${hue}, 80%, 50%, ${opacity})`, options.ctx);
             if (didHit) hits++;
             
-            const ballKE_Trans = 0.5 * ballMass * vLaunch * vLaunch;
+            // --- Step 1: Energy Accounting ---
+            
+            // 1. Calculate Exit Energy (What we are outputting)
+            const ballKE_Trans_Exit = 0.5 * ballMass * vLaunch * vLaunch;
             const ballI = ballInertiaCoeff * ballMass * ballRadius * ballRadius;
-            const ballKE_Rot = 0.5 * ballI * spinRadS * spinRadS;
-            totalLaunchEnergy += ballKE_Trans;
-            totalSpinEnergy += ballKE_Rot;
-            const energyExtracted = (ballKE_Trans + ballKE_Rot) / ETA_E;
+            const ballKE_Rot_Exit = 0.5 * ballI * spinRadS * spinRadS;
+
+            // 2. Calculate Entry Energy (The "Head Start")
+            const ballKE_Trans_Entry = 0.5 * ballMass * vFeed * vFeed;
+            // Note: We assume Entry Rotation is 0. If your feeder spins the ball, add that here too.
+
+            // 3. Calculate Net Energy Demand on Flywheel
+            // The flywheel only needs to supply the difference
+            let energyDelta = (ballKE_Trans_Exit + ballKE_Rot_Exit) - ballKE_Trans_Entry;
+
+            // Safety: The flywheel can't absorb energy if the feeder shoots it faster than the shooter (rare)
+            if (energyDelta < 0) energyDelta = 0;
+
+            // 4. Apply Efficiency "Tax" to the Work Done
+            // We divide by Efficiency to account for the "Turning Tax", heat, and compression.
+            const energyExtracted = energyDelta / ETA_E;
+
+            totalLaunchEnergy += ballKE_Trans_Exit;
+            totalSpinEnergy += ballKE_Rot_Exit;
             const sysKE = 0.5 * moi * currentOmega * currentOmega;
             let energyAfter = sysKE - energyExtracted;
             currentOmega = energyAfter > 0 ? Math.sqrt((2 * energyAfter) / moi) : 0;
@@ -2546,69 +2628,69 @@
           moi: { min: 0.0002, max: 0.002, step: 0.0001 },
           targetRpm: { min: 2808.00, max: 4212.00, step: 10 },
           angle: { min: 44.80, max: 67.20, step: 1 },
-          currentLimit: { min: 7, max: 14, step: 0.5 }
+          currentLimit: { min: 7, max: 14, step: 0.5 },
+          feederSpeed: { min: 0, max: 10, step: 0.1 },
         };
 
         const table = document.getElementById("opt-params-table");
         table.innerHTML = "";
-
-        // Add Motor Preset (Special Case)
-        // Fix: Transform MOTOR_DATA keys to proper labels
-        const motorOptions = {};
-        for (const key of Object.keys(MOTOR_DATA)) {
-            motorOptions[key] = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        }
-        addParamRow(table, "motorPreset", "Motor Type", "select", motorOptions, "Select the motor type to use its specific Torque/RPM/Efficiency curves.");
         
-        // Add Standard IDs
-        ids.forEach(id => {
-            // Skip readonly/irrelevant or handle specifically if needed
-            // For now, assume all numeric IDs are optimizable ranges
+        // Helper to add from PARAM_CONFIG
+        const addFromConfig = (id) => {
+            const config = PARAM_CONFIG[id];
+            if (!config) return;
+            
             const el = document.getElementById(id);
-            if (!el) return;
-            
-            // Nice Label
-            let label = id.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-            
-            // Scrape Tooltip if available
-            let tooltipText = "";
-            let cursor = el;
-            // Traverse up to find the container that holds the tooltip
-            // Max 4 levels to avoid performance hit or going too broad
-            for(let i=0; i<4; i++) {
-                if(!cursor || cursor.tagName === 'BODY' || cursor.classList.contains('control-card')) break;
-                
-                // Look for tooltip in this container, but ensure it's "related" (e.g. class .slider-label)
-                // Actually, just finding any .input-tooltip in the immediate parent chain is usually correct for this structure
-                const tip = cursor.querySelector('.input-tooltip');
-                if(tip) {
-                    tooltipText = tip.textContent.trim();
-                    break;
-                }
-                cursor = cursor.parentElement;
-            }
+            if (!el && id !== "motorPreset" && id !== "frictionPreset" && id !== "rampRateNum") return;
 
-            // Check if default exists
             const defConfig = OPTIMIZER_DEFAULTS[id] || null;
-
-            // Check type
-            if (el.tagName === "SELECT") {
-                // Collect options
-                let options = {};
-                for(let opt of el.options) {
-                    options[opt.value] = opt.text;
+            
+            // Determine type and options
+            let type = "number";
+            let options = null;
+            
+            // Special handling for Selects or Checkbox
+            if (id === "motorPreset") {
+                type = "select";
+                options = {};
+                for (const key of Object.keys(MOTOR_DATA)) {
+                    options[key] = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
                 }
-                addParamRow(table, id, label, "select", options, tooltipText);
-            } else if (el.type === "checkbox") {
-                 addParamRow(table, id, label, "boolean", null, tooltipText);
-            } else {
-                 addParamRow(table, id, label, "number", null, tooltipText, defConfig);
+            } else if (id === "frictionPreset") {
+                 type = "select";
+                 options = {
+                     "0.0": "Perfect (No Drag)",
+                     "1.0": "Good (Bearings)",
+                     "2.0": "Average (Belt Drive)",
+                     "4.0": "Worn / Heavy Grease"
+                 };
+            } else if (id === "designMat") { // designMat is technically an ID but usually not optimized? 
+                // Skip unless requested
+            } else if (document.getElementById(id)?.tagName === "SELECT") {
+                 type = "select";
+                 options = {};
+                 for(let opt of document.getElementById(id).options) {
+                    options[opt.value] = opt.text;
+                 }
+            } else if (document.getElementById(id)?.type === "checkbox") {
+                 type = "boolean";
             }
-        });
+
+            // Exclusions: Don't show designWidth/designOD in optimizer? 
+            // The user didn't ask to remove them, but the previous code only added specific IDs.
+            // Previous code added all from `ids` + motorPreset + rampRateNum + frictionPreset.
+            // My PARAM_CONFIG has more than that (all standard labels).
+            // So checks against `ids` or specific list is needed.
+            
+            addParamRow(table, id, config.label, type, options, config.tooltip, defConfig);
+        };
         
-        // Add Friction/Ramp (Not in main IDs but important)
-        addParamRow(table, "rampRateNum", "Ramp Time (s)", "number", null, "Time to ramp from 0V to 12V.");
-        addParamRow(table, "frictionPreset", "Friction (A)", "number", null, "Simulates friction/drag in the system.");
+        // Add specific parameters in order
+        const optimizableIds = ["motorPreset", ...ids, "rampRateNum", "frictionPreset"];
+        
+        optimizableIds.forEach(id => {
+             addFromConfig(id);
+        });
       }
 
       function addParamRow(table, id, label, type, optionsData=null, tooltip="", defaultConfig=null) {
@@ -3057,6 +3139,7 @@
 
       syncInputs();
       window.onload = () => {
+        updateLabels();
         simulate();
         if (window.MathJax) MathJax.typeset();
       };
