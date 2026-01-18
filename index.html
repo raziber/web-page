@@ -1954,8 +1954,8 @@
 
             <h4 class="text-lg font-bold text-slate-800 mt-6 mb-2">6. Motor Data Reference</h4>
             <p>
-              Motor specifications (kt, stall torque, efficiency, stall current) are sourced from the <a href="https://ctre.download/files/datasheet/Motor%20Performance%20Analysis%20Report.pdf#page=8" target="_blank" class="text-blue-600 hover:text-blue-800 underline font-medium">CTR Electronics Motor Performance Analysis Report (Page 8)</a>.
-              Free speed (RPM) values are from manufacturer datasheets.
+              Motor specifications (kt, stall torque, efficiency, stall current, free speed) are sourced from the <a href="https://ctre.download/files/datasheet/Motor%20Performance%20Analysis%20Report.pdf#page=8" target="_blank" class="text-blue-600 hover:text-blue-800 underline font-medium">CTR Electronics Motor Performance Analysis Report (Pages 8-9)</a>.
+              Free speed values are extrapolated from the torque-speed curves (x-intercept).
             </p>
             <div class="overflow-x-auto mt-3">
               <table class="w-full text-xs border-collapse">
@@ -1974,7 +1974,7 @@
                     <td class="border border-slate-300 px-2 py-1 font-medium">Kraken X60 (FOC)</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01981</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">9.36</td>
-                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6000</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">5784</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">84.2%</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">476.1</td>
                   </tr>
@@ -1982,7 +1982,7 @@
                     <td class="border border-slate-300 px-2 py-1 font-medium">Kraken X60</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01926</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">7.16</td>
-                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6000</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6065</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">85.6%</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">374.38</td>
                   </tr>
@@ -1990,7 +1990,7 @@
                     <td class="border border-slate-300 px-2 py-1 font-medium">Falcon 500 (FOC)</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01833</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">7.27</td>
-                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6380</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6175</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">83.5%</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">400.06</td>
                   </tr>
@@ -2006,7 +2006,7 @@
                     <td class="border border-slate-300 px-2 py-1 font-medium">NEO Vortex</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01546</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">5.96</td>
-                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6700</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6784</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">72.6%</td>
                     <td class="border border-slate-300 px-2 py-1 text-right font-mono">391.09</td>
                   </tr>
@@ -2050,26 +2050,26 @@
       const R_SHARED = 0.02; // Battery Internal (0.018) + Main Breaker (0.002)
       const R_BRANCH = 0.008; // 12AWG Branch Circuit ~1.5m + Connectors
 
-      // Data from CTR Report (Page 8), free speed from manufacturer datasheets
+      // Data from CTR Report (Page 8 & 9), free speed extrapolated from torque-speed curves
       const MOTOR_DATA = {
         kraken_foc: {
           kt: 0.01981,
           stall: 9.36,
-          free: 6000,
+          free: 5784,
           peakEff: 0.842,
           stallCurrent: 476.1,
         },
         kraken: {
           kt: 0.01926,
           stall: 7.16,
-          free: 6000,
+          free: 6065,
           peakEff: 0.856,
           stallCurrent: 374.38,
         },
         falcon_foc: {
           kt: 0.01833,
           stall: 7.27,
-          free: 6380,
+          free: 6175,
           peakEff: 0.835,
           stallCurrent: 400.06,
         },
@@ -2083,7 +2083,7 @@
         vortex: {
           kt: 0.01546,
           stall: 5.96,
-          free: 6700,
+          free: 6784,
           peakEff: 0.726,
           stallCurrent: 391.09,
         },
