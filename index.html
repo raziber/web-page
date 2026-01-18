@@ -94,7 +94,20 @@
         padding: 8px;
         border-radius: 6px;
         margin-top: 8px;
-        transition: border-color 0.3s;
+        transition: background-color 0.5s ease, border-color 0.5s ease;
+      }
+
+      /* Global theme transition */
+      body {
+        transition: background-color 0.5s ease, color 0.5s ease;
+      }
+      .control-card,
+      .stat-box,
+      canvas,
+      input,
+      select,
+      button {
+        transition: background-color 0.5s ease, border-color 0.5s ease, color 0.5s ease, box-shadow 0.5s ease;
       }
 
       /* Tooltip Logic - Inputs */
@@ -194,6 +207,225 @@
         border-color: #e2e8f0;
         color: #334155;
       }
+
+      /* Dark Theme */
+      body.dark {
+        background-color: #0f172a;
+        color: #e2e8f0;
+      }
+      body.dark canvas {
+        background: #1e293b;
+        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
+      }
+      body.dark .control-card {
+        background: #1e293b;
+        border-color: #334155;
+      }
+      body.dark .control-card.bg-indigo-50,
+      body.dark .bg-indigo-50 {
+        background: #1e1b4b !important;
+        border-color: #3730a3 !important;
+      }
+      body.dark .control-card.bg-indigo-50 h3,
+      body.dark .bg-indigo-50 h3 {
+        color: #a5b4fc !important;
+      }
+      body.dark .control-card.bg-indigo-50 .text-indigo-400,
+      body.dark .bg-indigo-50 .text-indigo-400,
+      body.dark .bg-indigo-50 .text-indigo-500 {
+        color: #818cf8 !important;
+      }
+      body.dark .bg-indigo-50 label,
+      body.dark .bg-indigo-50 .text-slate-600 {
+        color: #cbd5e1 !important;
+      }
+      body.dark .bg-indigo-50 input {
+        background: #0f172a !important;
+        border-color: #4338ca !important;
+        color: #e2e8f0 !important;
+      }
+      body.dark .control-card.bg-blue-50 {
+        background: #172554;
+        border-color: #1e40af;
+      }
+      body.dark .control-card.bg-blue-50 h3 {
+        color: #93c5fd;
+      }
+      body.dark .control-card.bg-green-50 {
+        background: #14532d;
+        border-color: #166534;
+      }
+      body.dark .control-card.bg-green-50 h3 {
+        color: #86efac;
+      }
+      body.dark .control-card.bg-amber-50 {
+        background: #451a03;
+        border-color: #92400e;
+      }
+      body.dark .control-card.bg-amber-50 h3 {
+        color: #fcd34d;
+      }
+      body.dark .control-card.bg-rose-50 {
+        background: #4c0519;
+        border-color: #9f1239;
+      }
+      body.dark .control-card.bg-rose-50 h3 {
+        color: #fda4af;
+      }
+      body.dark .input-row input[type="number"],
+      body.dark .input-row select,
+      body.dark input[type="number"],
+      body.dark select {
+        background: #1e293b;
+        border-color: #475569;
+        color: #e2e8f0;
+      }
+      body.dark input[type="range"] {
+        background: #475569;
+      }
+      body.dark .slider-label {
+        color: #94a3b8;
+        border-bottom-color: #64748b;
+      }
+      body.dark .designer-box,
+      body.dark #flywheelDesigner {
+        background: #0f172a !important;
+        border-color: #475569 !important;
+      }
+      body.dark .designer-box input,
+      body.dark .designer-box select,
+      body.dark #flywheelDesigner input,
+      body.dark #flywheelDesigner select {
+        background: #1e293b !important;
+        border-color: #475569 !important;
+        color: #e2e8f0 !important;
+      }
+      body.dark .designer-box h4,
+      body.dark #flywheelDesigner h4 {
+        color: #94a3b8 !important;
+      }
+      body.dark .designer-box > div.bg-white,
+      body.dark #flywheelDesigner > div.bg-white,
+      body.dark .designer-box .bg-white,
+      body.dark #flywheelDesigner .bg-white {
+        background: #1e293b !important;
+        border-color: #475569 !important;
+        color: #cbd5e1 !important;
+      }
+      body.dark .designer-box .text-slate-700,
+      body.dark #flywheelDesigner .text-slate-700 {
+        color: #cbd5e1 !important;
+      }
+      body.dark .stat-box {
+        background: #1e293b;
+        border-color: #334155;
+      }
+      body.dark .status-good {
+        background-color: #064e3b;
+        border-color: #059669;
+        color: #6ee7b7;
+      }
+      body.dark .status-warn {
+        background-color: #7c2d12;
+        border-color: #c2410c;
+        color: #fdba74;
+      }
+      body.dark .status-bad {
+        background-color: #7f1d1d;
+        border-color: #b91c1c;
+        color: #fca5a5;
+      }
+      body.dark .status-neutral {
+        background-color: #1e293b;
+        border-color: #334155;
+        color: #cbd5e1;
+      }
+      body.dark .text-slate-900 {
+        color: #f1f5f9;
+      }
+      body.dark .text-slate-700 {
+        color: #cbd5e1;
+      }
+      body.dark .text-slate-600 {
+        color: #94a3b8;
+      }
+      body.dark .text-slate-500 {
+        color: #94a3b8;
+      }
+      body.dark .text-slate-400 {
+        color: #64748b;
+      }
+      body.dark .border-slate-200 {
+        border-color: #334155;
+      }
+      body.dark .bg-white {
+        background-color: #1e293b;
+      }
+      body.dark .bg-slate-100 {
+        background-color: #1e293b;
+      }
+      body.dark .bg-slate-200 {
+        background-color: #334155;
+      }
+      body.dark .bg-slate-50 {
+        background-color: #0f172a;
+      }
+      body.dark .hover\:bg-slate-50\/50:hover {
+        background-color: rgba(15, 23, 42, 0.5);
+      }
+      body.dark .border-slate-100 {
+        border-color: #1e293b;
+      }
+      body.dark .bg-gradient-to-br {
+        background: linear-gradient(to bottom right, #1e293b, #0f172a);
+      }
+      body.dark table {
+        background-color: #1e293b;
+      }
+      body.dark th {
+        background-color: #0f172a;
+        color: #94a3b8;
+      }
+      body.dark td {
+        border-color: #334155;
+      }
+      body.dark .ring-slate-200 {
+        --tw-ring-color: #334155;
+      }
+      body.dark .shadow-xl {
+        box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
+      }
+
+      /* Theme toggle button */
+      .theme-toggle {
+        background: transparent;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 6px 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .theme-toggle:hover {
+        background: #e2e8f0;
+      }
+      body.dark .theme-toggle {
+        border-color: #475569;
+        color: #e2e8f0;
+      }
+      body.dark .theme-toggle:hover {
+        background: #334155;
+      }
+      .theme-toggle svg {
+        width: 16px;
+        height: 16px;
+      }
+      .theme-toggle .sun-icon { display: none; }
+      .theme-toggle .moon-icon { display: block; }
+      body.dark .theme-toggle .sun-icon { display: block; }
+      body.dark .theme-toggle .moon-icon { display: none; }
     </style>
   </head>
   <body class="p-4 md:p-6 lg:p-10">
@@ -211,6 +443,14 @@
         </div>
           <div class="text-right hidden md:block">
             <div class="flex items-center gap-3 mb-1 justify-end">
+              <button id="theme-toggle" onclick="toggleTheme()" class="theme-toggle" title="Toggle dark mode">
+                <svg class="moon-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                <svg class="sun-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+              </button>
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Mode</span>
               <div class="bg-slate-200 p-1 rounded-lg flex gap-1 relative">
                 <button id="btn-mode-standard" onclick="switchMode('standard')" class="px-3 py-1 text-xs font-bold rounded-md bg-white text-blue-600 shadow-sm transition-all">Standard</button>
@@ -1063,12 +1303,6 @@
                 class="text-[10px] font-bold text-slate-400 tracking-widest uppercase"
                 >Burst Trajectory & Recovery Profile</span
               >
-              <div
-                id="status-chip"
-                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600"
-              >
-                IDLE
-              </div>
             </div>
             <canvas
               id="mainCanvas"
@@ -1937,8 +2171,14 @@
         };
       }
 
+      // Theme-aware color helper
+      function isDarkMode() {
+        return document.body.classList.contains('dark');
+      }
+
       function drawWorld(tx, ty, hd) {
-        ctx.strokeStyle = "#f1f5f9";
+        const dark = isDarkMode();
+        ctx.strokeStyle = dark ? "#334155" : "#f1f5f9";
         ctx.lineWidth = 1;
         for (let x = 0; x < canvas.width; x += PIXELS_PER_METER) {
           ctx.beginPath();
@@ -1954,14 +2194,14 @@
         }
 
         const groundY = canvas.height - 40;
-        ctx.strokeStyle = "#cbd5e1";
+        ctx.strokeStyle = dark ? "#475569" : "#cbd5e1";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(0, groundY);
         ctx.lineTo(canvas.width, groundY);
         ctx.stroke();
 
-        ctx.fillStyle = "#64748b";
+        ctx.fillStyle = dark ? "#94a3b8" : "#64748b";
         ctx.fillRect(30, groundY - 15, 20, 15);
 
         const targetPixX = 40 + tx * PIXELS_PER_METER;
@@ -1976,80 +2216,11 @@
         ctx.lineTo(targetPixX + hoopRadPix, targetPixY);
         ctx.stroke();
 
-        ctx.fillStyle = "rgba(239, 68, 68, 0.05)";
+        ctx.fillStyle = dark ? "rgba(239, 68, 68, 0.15)" : "rgba(239, 68, 68, 0.05)";
         ctx.beginPath();
         ctx.arc(targetPixX, targetPixY, hoopRadPix, 0, Math.PI * 2);
         ctx.fill();
       }
-
-      function drawMonitor(rpmHistory, currentHistory, targetRpm) {
-        const width = 280;
-        const height = 130;
-        const xOffset = canvas.width - width - 20;
-        const yOffset = 20;
-
-        ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
-        ctx.fillRect(xOffset, yOffset, width, height);
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(xOffset, yOffset, width, height);
-
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "bold 9px Inter";
-        ctx.fillText("RPM RECOVERY PROFILE", xOffset + 10, yOffset + 14);
-
-        ctx.fillStyle = "#3b82f6";
-        ctx.fillRect(xOffset + 130, yOffset + 6, 8, 8);
-        ctx.fillStyle = "#64748b";
-        ctx.fillText("RPM", xOffset + 142, yOffset + 14);
-
-        ctx.fillStyle = "rgba(239, 68, 68, 0.6)";
-        ctx.fillRect(xOffset + 170, yOffset + 6, 8, 8);
-        ctx.fillStyle = "#64748b";
-        ctx.fillText("Current (A)", xOffset + 182, yOffset + 14);
-
-        const targetY = yOffset + height - (targetRpm / 8000) * height;
-        ctx.setLineDash([2, 2]);
-        ctx.strokeStyle = "#cbd5e1";
-        ctx.beginPath();
-        ctx.moveTo(xOffset, targetY);
-        ctx.lineTo(xOffset + width, targetY);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.strokeStyle = "#3b82f6";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        for (let i = 0; i < rpmHistory.length; i++) {
-          const x = xOffset + (i / rpmHistory.length) * width;
-          const y = yOffset + height - (rpmHistory[i] / 8000) * height;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-
-        ctx.fillStyle = "rgba(239, 68, 68, 0.1)";
-        ctx.beginPath();
-        ctx.moveTo(xOffset, yOffset + height);
-        for (let i = 0; i < currentHistory.length; i++) {
-          const x = xOffset + (i / currentHistory.length) * width;
-          const y = yOffset + height - (currentHistory[i] / 120) * height;
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(xOffset + width, yOffset + height);
-        ctx.fill();
-
-        ctx.strokeStyle = "rgba(239, 68, 68, 0.4)";
-        ctx.beginPath();
-        for (let i = 0; i < currentHistory.length; i++) {
-          const x = xOffset + (i / currentHistory.length) * width;
-          const y = yOffset + height - (currentHistory[i] / 120) * height;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-
       // --- V6.0 MOI Check ---
       function calculateFlywheelDesign() {
         let moi = parseFloat(document.getElementById("moi").value);
@@ -2353,7 +2524,8 @@
             // If the rename step hasn't happened yet, we might break temporarily if we use the new name.
             // But we will use the NEW name here: simulateTrajectory.
             // We pass options.ctx.
-            const didHit = simulateTrajectory(vLaunch, angleRad, startX, startY, tx, ty, hd, spinRadS, ballDiaM, ballCrossArea, ballMass, `hsla(${hue}, 80%, 50%, ${opacity})`, options.ctx, magnusCoeff, magnusCap, dragCoeff);
+            const trajLightness = isDarkMode() ? 65 : 50;
+            const didHit = simulateTrajectory(vLaunch, angleRad, startX, startY, tx, ty, hd, spinRadS, ballDiaM, ballCrossArea, ballMass, `hsla(${hue}, 80%, ${trajLightness}%, ${opacity})`, options.ctx, magnusCoeff, magnusCap, dragCoeff);
             if (didHit) hits++;
             
             // --- Step 1: Energy Accounting ---
@@ -2610,7 +2782,6 @@
                 overallTip.textContent = "System nominal. Good headroom, thermal profile, and consistency.";
             }
 
-            drawMonitor(rpmHistory, currentHistory, targetRpm);
       }
 
       function simulate() {
@@ -3237,6 +3408,32 @@
       }
 
       syncInputs();
+
+      // Theme toggle functionality
+      function toggleTheme() {
+        const body = document.body;
+        const isDark = body.classList.toggle('dark');
+        localStorage.setItem('frc-shooter-theme', isDark ? 'dark' : 'light');
+        // Redraw canvas with new theme colors
+        simulate();
+      }
+
+      // Initialize theme from localStorage
+      function initTheme() {
+        const savedTheme = localStorage.getItem('frc-shooter-theme');
+        if (savedTheme === 'dark') {
+          document.body.classList.add('dark');
+        } else if (savedTheme === null) {
+          // Check system preference if no saved preference
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.body.classList.add('dark');
+          }
+        }
+      }
+
+      // Apply theme immediately to prevent flash
+      initTheme();
+
       window.onload = () => {
         updateLabels();
         simulate();
