@@ -305,7 +305,7 @@ function getInputs() {
     idleRpm,
     angleDeg: Math.max(0, Math.min(90, readNum("angle", 56))),
     bps,
-    tx: Math.max(0.1, readNum("targetX", 6.0)),
+    tx: Math.max(0, readNum("targetX", 6.0)),
     ty: Math.max(0, readNum("targetY", 1.4)),
     hd: Math.max(0.05, readNum("hoopDia", 1.0)),
     iLimitPerMotor: Math.max(1, readNum("currentLimit", 14)),

@@ -253,9 +253,9 @@ const PARAM_CONFIG = {
       "Air resistance coefficient. Higher values slow the ball faster.",
   },
   wheelDia: {
-    label: "Wheel Diameter",
+    label: "Wheel Diameter (in/mm)",
     tooltip:
-      "Diameter of the shooter wheel (roller). Affects surface speed and exit velocity.",
+      "Diameter of the shooter wheel (roller). Affects surface speed and exit velocity. Units follow the main UI selector (default: inches).",
   },
   etaE: {
     label: "Energy Transfer Eff",

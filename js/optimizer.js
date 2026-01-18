@@ -43,6 +43,14 @@ function populateParamsTable() {
 
     const defConfig = OPTIMIZER_RANGE_DEFAULTS[id] || null;
 
+    // Dynamic label for wheelDia showing current unit
+    let label = config.label;
+    if (id === "wheelDia") {
+      const unitEl = document.getElementById("wheelDiaUnit");
+      const unit = unitEl ? unitEl.value : "in";
+      label = `Wheel Diameter (${unit})`;
+    }
+
     // Determine type and options
     let type = "number";
     let options = null;
@@ -57,10 +65,10 @@ function populateParamsTable() {
     } else if (id === "frictionPreset") {
       type = "select";
       options = {
-        "0.0": "Perfect (No Drag)",
-        "1.0": "Good (Bearings)",
-        "2.0": "Average (Belt Drive)",
-        "4.0": "Worn / Heavy Grease",
+        "0.0": "Perfect (No Friction)",
+        "0.01": "Low (Quality Bearings)",
+        "0.02": "Typical (Belt + Bearings)",
+        "0.05": "High (Preloaded / Worn)",
       };
     } else if (document.getElementById(id)?.tagName === "SELECT") {
       type = "select";
@@ -72,7 +80,7 @@ function populateParamsTable() {
       type = "boolean";
     }
 
-    addParamRow(table, id, config.label, type, options, config.tooltip, defConfig);
+    addParamRow(table, id, label, type, options, config.tooltip, defConfig);
   };
 
   // Add specific parameters in order

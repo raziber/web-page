@@ -72,10 +72,11 @@ const DEFAULTS = {
  * Parameters not listed here will default to "Fixed" mode
  */
 const OPTIMIZER_RANGE_DEFAULTS = {
-  motorCount: { min: 2, max: 5, step: 1 },
-  gearRatio: { min: 0.15, max: 1.5, step: 0.01 },
-  moi: { min: 0.0002, max: 0.0016, step: 0.00001 },
-  targetRpm: { min: 2500.0, max: 5000.0, step: 10 },
-  angle: { min: 52, max: 70, step: 1 },
-  currentLimit: { min: 5, max: 15, step: 0.5 },
+  motorCount: { min: 3, max: 4, step: 1 },
+  gearRatio: { min: 0.15, max: 1.0, step: 0.01 },
+  moi: { min: 0.0002, max: 0.0018, step: 0.00001 },
+  targetRpm: { min: 3000.0, max: 4000.0, step: 10 },
+  angle: { min: 52, max: 60, step: 1 },
+  currentLimit: { min: 8, max: 15, step: 0.5 },
+  spinUpCurrentLimit: { min: 8, max: 12, step: 1.0 },
 };
