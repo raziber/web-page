@@ -203,7 +203,7 @@
       >
         <div>
           <h1 class="text-3xl font-black text-slate-900 tracking-tight">
-            FRC SHOOTER ANALYTICS <span class="text-blue-600">v7.1.1</span>
+            FRC SHOOTER ANALYTICS <span class="text-blue-600">v7.2</span>
           </h1>
           <p class="text-slate-500 font-medium italic">
             Powered by General Angles #2230 
@@ -881,6 +881,93 @@
                     <option value="0.55">Thick Foam Shell</option>
                     <option value="0.66">Thin Shell (Cargo)</option>
                   </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aerodynamics (Magnus Effect) -->
+            <div class="control-card bg-cyan-50 border-cyan-100">
+              <h3 class="text-[10px] font-bold text-cyan-600 uppercase mb-2">
+                Aerodynamics (Magnus)
+              </h3>
+              <div class="space-y-3">
+                <div>
+                  <div class="slider-label" data-param="magnusCoeff">
+                    Magnus Coefficient
+                    <div class="input-tooltip">
+                      Multiplier for spin-induced lift. Higher values increase
+                      the Magnus effect strength. Typical range: 0.2-0.5.
+                    </div>
+                  </div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="magnusCoeff"
+                      min="0"
+                      max="1.0"
+                      step="0.01"
+                      value="0.3"
+                    />
+                    <input
+                      type="number"
+                      id="magnusCoeffNum"
+                      step="0.01"
+                      min="0"
+                      max="1.0"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div class="slider-label" data-param="magnusCap">
+                    Magnus Cap (Cl max)
+                    <div class="input-tooltip">
+                      Maximum lift coefficient. Caps the Magnus effect to
+                      prevent unrealistic trajectories. Typical range: 0.2-0.5.
+                    </div>
+                  </div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="magnusCap"
+                      min="0"
+                      max="1.0"
+                      step="0.01"
+                      value="0.35"
+                    />
+                    <input
+                      type="number"
+                      id="magnusCapNum"
+                      step="0.01"
+                      min="0"
+                      max="1.0"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div class="slider-label" data-param="dragCoeff">
+                    Drag Coefficient (Cd)
+                    <div class="input-tooltip">
+                      Air resistance coefficient. Higher values slow the ball
+                      faster. Typical: 0.3-0.5 for spheres.
+                    </div>
+                  </div>
+                  <div class="input-row">
+                    <input
+                      type="range"
+                      id="dragCoeff"
+                      min="0"
+                      max="1.0"
+                      step="0.01"
+                      value="0.4"
+                    />
+                    <input
+                      type="number"
+                      id="dragCoeffNum"
+                      step="0.01"
+                      min="0"
+                      max="1.0"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -1720,6 +1807,9 @@
         "ballInertiaType",
         "burstsPerMatch",
         "spinUpCurrentLimit",
+        "magnusCoeff",
+        "magnusCap",
+        "dragCoeff",
       ];
 
       const PARAM_CONFIG = {
@@ -1751,7 +1841,10 @@
         "ballInertiaType": { label: "Ball Structure", tooltip: "Internal mass distribution coefficient. Solid spheres (Fuel) have lower inertia (0.4) than hollow shells (Cargo/Notes)." },
         "targetX": { label: "Dist (m)", tooltip: "Horizontal distance from shooter to goal." },
         "targetY": { label: "Height (m)", tooltip: "Vertical height of the goal opening center." },
-        "hoopDia": { label: "Hoop Dia (m)", tooltip: "Diameter of the goal opening. Used for hit detection." }
+        "hoopDia": { label: "Hoop Dia (m)", tooltip: "Diameter of the goal opening. Used for hit detection." },
+        "magnusCoeff": { label: "Magnus Coefficient", tooltip: "Multiplier for spin-induced lift (Magnus effect). Higher values increase lift from spin." },
+        "magnusCap": { label: "Magnus Cap (Cl max)", tooltip: "Maximum lift coefficient. Caps the Magnus effect to prevent unrealistic trajectories." },
+        "dragCoeff": { label: "Drag Coefficient (Cd)", tooltip: "Air resistance coefficient. Higher values slow the ball faster." }
       };
 
       function updateLabels() {
@@ -2103,12 +2196,15 @@
           ratio: Math.max(0, readNum("ratio", 1.0)),
           rampTime: Math.max(0, readNum("rampRateNum", 0.05)),
           frictionAmps: Math.max(0, readNum("frictionPreset", 1.0)),
+          magnusCoeff: Math.max(0, readNum("magnusCoeff", 0.3)),
+          magnusCap: Math.max(0, readNum("magnusCap", 0.35)),
+          dragCoeff: Math.max(0, readNum("dragCoeff", 0.4)),
         };
       }
 
       function calculatePhysics(inputs, options = { draw: false, ctx: null }) {
         // Unpack basics
-        const { motorPreset, ballMass, nMotors, gear, moi, targetRpm, idleRpm, angleDeg, bps, tx, ty, hd, iLimitPerMotor, spinUpLimit, burstCount, burstsPerMatch, ballDiaM, ballInertiaCoeff, busVoltageInput, simDriveLoad, vFeed, etaV, shooterType, ratio, rampTime, frictionAmps } = inputs;
+        const { motorPreset, ballMass, nMotors, gear, moi, targetRpm, idleRpm, angleDeg, bps, tx, ty, hd, iLimitPerMotor, spinUpLimit, burstCount, burstsPerMatch, ballDiaM, ballInertiaCoeff, busVoltageInput, simDriveLoad, vFeed, etaV, shooterType, ratio, rampTime, frictionAmps, magnusCoeff, magnusCap, dragCoeff } = inputs;
         
         const motor = MOTOR_DATA[motorPreset];
         const rInternal = 12.0 / motor.stallCurrent;
@@ -2257,7 +2353,7 @@
             // If the rename step hasn't happened yet, we might break temporarily if we use the new name.
             // But we will use the NEW name here: simulateTrajectory.
             // We pass options.ctx.
-            const didHit = simulateTrajectory(vLaunch, angleRad, startX, startY, tx, ty, hd, spinRadS, ballDiaM, ballCrossArea, ballMass, `hsla(${hue}, 80%, 50%, ${opacity})`, options.ctx);
+            const didHit = simulateTrajectory(vLaunch, angleRad, startX, startY, tx, ty, hd, spinRadS, ballDiaM, ballCrossArea, ballMass, `hsla(${hue}, 80%, 50%, ${opacity})`, options.ctx, magnusCoeff, magnusCap, dragCoeff);
             if (didHit) hits++;
             
             // --- Step 1: Energy Accounting ---
@@ -2553,7 +2649,10 @@
         ballArea,
         mass,
         color,
-        ctx
+        ctx,
+        magnusCoeff = 0.3,
+        magnusCap = 0.35,
+        dragCoeff = DRAG_COEFFICIENT
       ) {
         const vx0 = v0 * Math.cos(theta);
         const vy0 = v0 * Math.sin(theta);
@@ -2575,11 +2674,11 @@
           const vMag = Math.sqrt(vx * vx + vy * vy);
           if (vMag < 0.001) break;
           const fDrag =
-            0.5 * AIR_DENSITY * vMag * vMag * DRAG_COEFFICIENT * ballArea;
+            0.5 * AIR_DENSITY * vMag * vMag * dragCoeff * ballArea;
           const aDrag = fDrag / mass;
           const spinRatio = (Math.abs(spin) * (ballDia / 2)) / vMag;
-          let cl = 0.3 * spinRatio;
-          if (cl > 0.35) cl = 0.35;
+          let cl = magnusCoeff * spinRatio;
+          if (cl > magnusCap) cl = magnusCap;
           const fLift = 0.5 * AIR_DENSITY * ballArea * cl * vMag * vMag;
           const aLift = fLift / mass;
           const axDrag = -(vx / vMag) * aDrag;
@@ -2920,7 +3019,10 @@
                  shooterType: cfg.shooterType,
                  ratio: cfg.ratio,
                  rampTime: cfg.rampRateNum,
-                 frictionAmps: cfg.frictionPreset
+                 frictionAmps: cfg.frictionPreset,
+                 magnusCoeff: cfg.magnusCoeff ?? 0.3,
+                 magnusCap: cfg.magnusCap ?? 0.35,
+                 dragCoeff: cfg.dragCoeff ?? 0.4
              };
           };
 
