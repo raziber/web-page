@@ -203,24 +203,28 @@
       >
         <div>
           <h1 class="text-3xl font-black text-slate-900 tracking-tight">
-            FRC SHOOTER ANALYTICS <span class="text-blue-600">v6.2.0</span>
+            FRC SHOOTER ANALYTICS <span class="text-blue-600">v7.0</span>
           </h1>
           <p class="text-slate-500 font-medium italic">
             Engineering Grade: Branch Circuits, C_L Curve & Match Strategy
           </p>
         </div>
-        <div class="text-right hidden md:block">
-          <span
-            class="text-[10px] font-bold text-slate-400 uppercase tracking-widest"
-            >Recommended Setup</span
-          >
-          <div class="text-xs font-bold text-blue-600">
-            Kraken X60 FOC @ 10V Gearing
+          <div class="text-right hidden md:block">
+            <div class="flex items-center gap-3 mb-1 justify-end">
+              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Mode</span>
+              <div class="bg-slate-200 p-1 rounded-lg flex gap-1 relative">
+                <button id="btn-mode-standard" onclick="switchMode('standard')" class="px-3 py-1 text-xs font-bold rounded-md bg-white text-blue-600 shadow-sm transition-all">Standard</button>
+                <button id="btn-mode-optimizer" onclick="switchMode('optimizer')" class="px-3 py-1 text-xs font-bold rounded-md text-slate-500 hover:text-slate-700 transition-all">Optimizer</button>
+              </div>
+            </div>
+            <div class="text-xs font-bold text-blue-600">
+              Kraken X60 FOC @ 10V Gearing
+            </div>
           </div>
-        </div>
       </header>
 
-      <div class="flex flex-col lg:flex-row gap-8">
+      <!-- STANDARD MODE CONTAINER -->
+      <div id="standardMode" class="flex flex-col lg:flex-row gap-8">
         <!-- LEFT COLUMN: CONTROLS -->
         <div class="w-full lg:w-1/3 space-y-4">
           <h2
@@ -1334,6 +1338,165 @@
           </div>
         </div>
       </div>
+      
+      
+      <!-- OPTIMIZER MODE CONTAINER -->
+      <div id="optimizerMode" class="hidden space-y-6">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- LEFT: CONFIGURATION -->
+            <div class="lg:col-span-4 space-y-4">
+                
+                <!-- 1. SIMULATION SETTINGS --> 
+                <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl">
+                    <h3 class="text-xs font-black text-indigo-500 uppercase tracking-widest mb-3">Simulation Run</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 block mb-1">Iterations</label>
+                            <input type="number" id="opt-iterations" value="10000" min="10" max="50000" class="w-full p-2 border border-indigo-200 rounded text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="e.g. 10000">
+                            <p class="text-[10px] text-slate-400 mt-1">More iterations = Better results but slower.</p>
+                        </div>
+                        
+                        <div class="pt-2">
+                             <button onclick="runOptimization()" id="btn-run-sim" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-sm rounded-lg shadow-md transition-all active:scale-95 flex items-center justify-center gap-2">
+                                <span>Run Simulation</span>
+                                <span id="sim-loading-spinner" class="hidden animate-spin">⟳</span>
+                             </button>
+                        </div>
+
+                        <!-- PROGRESS BAR -->
+                        <div id="sim-progress-container" class="hidden">
+                            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                                <span id="sim-status-text">Running...</span>
+                                <span id="sim-progress-text">0%</span>
+                            </div>
+                            <div class="w-full bg-indigo-200 rounded-full h-2 overflow-hidden">
+                                <div id="sim-progress-bar" class="bg-indigo-500 h-2 rounded-full transition-all duration-75" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. SCORING METHOD -->
+                <div class="bg-white border border-slate-200 p-4 rounded-xl">
+                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">Optimization Goal</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 block mb-1">Sort Results By</label>
+                            <select id="opt-sort-by" class="w-full p-2 border border-slate-200 rounded text-xs bg-slate-50">
+                                <option value="score_balanced" selected>Balanced Score (Rec.)</option>
+                                <option value="success_rate">Success Rate (High to Low)</option>
+                                <option value="peak_current">Peak Current (Low to High)</option>
+                                <option value="spin_up">Spin Up Time (Fast to Slow)</option>
+                                <option value="min_rpm">RPM Drop (Low to High)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 block mb-1">Minimum Success Rate Requirement</label>
+                            <div class="flex gap-2">
+                                <input type="range" id="opt-min-success" min="0" max="100" value="100" class="flex-grow">
+                                <span class="text-xs font-mono font-bold w-8 text-right"><span id="opt-min-success-val">90</span>%</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 block mb-1">Max Control Authority</label>
+                            <div class="flex gap-2">
+                                <input type="range" id="opt-max-duty" min="50" max="100" value="85" class="flex-grow">
+                                <span class="text-xs font-mono font-bold w-8 text-right"><span id="opt-max-duty-val">100</span>%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+             <!-- CENTER/RIGHT: PARAMETER RANGES -->
+            <div class="lg:col-span-8">
+                <div class="bg-white border border-slate-200 p-4 rounded-xl h-full">
+                     <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-2">
+                         <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest">Variable Parameters</h3>
+                         <button onclick="resetRanges()" class="text-[10px] font-bold text-blue-500 hover:underline">Reset to Fixed</button>
+                     </div>
+                     
+                     <div class="overflow-x-auto">
+                         <table class="w-full text-left border-collapse">
+                             <thead>
+                                 <tr class="text-[10px] text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                     <th class="pb-2 font-bold pl-2">Parameter</th>
+                                     <th class="pb-2 font-bold w-24 text-center">Mode</th>
+                                     <th class="pb-2 font-bold pl-4">Range / Value</th>
+                                 </tr>
+                             </thead>
+                             <tbody class="text-xs text-slate-700" id="opt-params-table">
+                                <!-- JS will populate this -->
+                                <tr>
+                                    <td colspan="3" class="text-center py-8 text-slate-400 italic">Loading Parameters...</td>
+                                </tr>
+                             </tbody>
+                         </table>
+                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULTS SECTION -->
+        <div id="opt-results-area" class="hidden animate-fade-in-up">
+            <h3 class="text-lg font-black text-slate-800 mb-4 border-b pb-2 flex justify-between items-end">
+                <span>Simulation Results</span>
+                <span class="text-xs font-normal text-slate-500" id="opt-results-count">Found 0 results</span>
+            </h3>
+
+            <!-- BEST RESULT CARD -->
+            <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 p-4 rounded-xl mb-6 flex flex-col md:flex-row gap-6 items-center shadow-sm">
+                 <div class="flex-grow text-center md:text-left">
+                     <div class="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-1">Top Recommendation</div>
+                     <div class="text-2xl font-black text-slate-800 mb-1" id="best-setup-name">Configuration #1</div>
+                     <div class="text-xs text-slate-600" id="best-setup-desc">Success: 100% • Peak Amp: 45A</div>
+                 </div>
+                 <div class="flex gap-3">
+                     <div class="text-center px-4 border-r border-emerald-200">
+                         <div class="text-[10px] text-emerald-600 font-bold uppercase">Consumes</div>
+                         <div class="text-lg font-black text-emerald-800" id="best-energy">- Ah</div>
+                     </div>
+                     <div class="text-center px-4">
+                         <div class="text-[10px] text-emerald-600 font-bold uppercase">Success</div>
+                         <div class="text-lg font-black text-emerald-800" id="best-success">-%</div>
+                     </div>
+                 </div>
+                 <div>
+                     <button onclick="loadBestConfig()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-6 rounded-lg shadow-sm text-xs uppercase tracking-wide transition-all">
+                         Load Setup
+                     </button>
+                 </div>
+            </div>
+
+            <!-- RESULTS TABLE -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto max-h-[500px]">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 sticky top-0 z-10 shadow-sm">
+                            <tr class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="p-3">Rank</th>
+                                <th class="p-3">Changes</th>
+                                <th class="p-3">Success</th>
+                                <th class="p-3">Peak Amps</th>
+                                <th class="p-3">Min RPM</th>
+                                <th class="p-3">Spin Up</th>
+                                <th class="p-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-xs divide-y divide-slate-100" id="opt-results-list">
+                            <!-- JS will populate -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+      </div>
+
+      <!-- FULL WIDTH BOTTOM: DOCUMENTATION (Existing) -->
+      <div
 
       <!-- FULL WIDTH BOTTOM: DOCUMENTATION -->
       <div
@@ -1545,6 +1708,36 @@
         "burstsPerMatch",
         "spinUpCurrentLimit",
       ];
+
+      function switchMode(mode) {
+        const standardDiv = document.getElementById("standardMode");
+        const optimizerDiv = document.getElementById("optimizerMode");
+        const btnStandard = document.getElementById("btn-mode-standard");
+        const btnOptimizer = document.getElementById("btn-mode-optimizer");
+
+        if (mode === 'standard') {
+            standardDiv.classList.remove("hidden");
+            optimizerDiv.classList.add("hidden");
+            
+            btnStandard.classList.add("bg-white", "text-blue-600", "shadow-sm");
+            btnStandard.classList.remove("text-slate-500");
+            
+            btnOptimizer.classList.remove("bg-white", "text-blue-600", "shadow-sm");
+            btnOptimizer.classList.add("text-slate-500");
+            
+            // Trigger a redraw just in case
+            simulate(); 
+        } else {
+            standardDiv.classList.add("hidden");
+            optimizerDiv.classList.remove("hidden");
+            
+            btnOptimizer.classList.add("bg-white", "text-blue-600", "shadow-sm");
+            btnOptimizer.classList.remove("text-slate-500");
+            
+            btnStandard.classList.remove("bg-white", "text-blue-600", "shadow-sm");
+            btnStandard.classList.add("text-slate-500");
+        }
+      }
 
       function syncInputs() {
         ids.forEach((id) => {
@@ -1809,118 +2002,52 @@
         }
       }
 
-      function simulate() {
-        // 1. Mechanical Feasibility Check
-        const isMoiPossible = calculateFlywheelDesign();
+      function getInputs() {
+        return {
+             motorPreset: document.getElementById("motorPreset").value,
+             ballMass: Math.max(0.01, parseFloat(document.getElementById("ballMass").value)),
+             nMotors: Math.max(1, parseInt(document.getElementById("motorCount").value)),
+             gear: Math.max(0.1, parseFloat(document.getElementById("gearRatio").value)),
+             moi: Math.max(0.0001, parseFloat(document.getElementById("moi").value)),
+             targetRpm: Math.max(100, parseFloat(document.getElementById("targetRpm").value)),
+             idleRpm: Math.max(0, parseFloat(document.getElementById("idleRpm").value)),
+             angleDeg: Math.max(0, Math.min(90, parseFloat(document.getElementById("angle").value))),
+             bps: Math.max(0.1, parseFloat(document.getElementById("bps").value)),
+             tx: Math.max(0.1, parseFloat(document.getElementById("targetX").value)),
+             ty: Math.max(0, parseFloat(document.getElementById("targetY").value)),
+             hd: Math.max(0.05, parseFloat(document.getElementById("hoopDia").value)),
+             iLimitPerMotor: Math.max(1, parseFloat(document.getElementById("currentLimit").value)),
+             spinUpLimit: Math.max(1, parseFloat(document.getElementById("spinUpCurrentLimit").value)),
+             burstCount: Math.max(1, parseInt(document.getElementById("burstCount").value)),
+             burstsPerMatch: Math.max(0, parseInt(document.getElementById("burstsPerMatch").value)),
+             ballDiaM: Math.max(0.01, parseFloat(document.getElementById("ballDia").value)),
+             ballInertiaCoeff: parseFloat(document.getElementById("ballInertiaType").value),
+             busVoltageInput: Math.max(1.0, parseFloat(document.getElementById("sysVoltage").value)),
+             simDriveLoad: document.getElementById("simDriveLoad").checked,
+             etaV: Math.max(0.1, parseFloat(document.getElementById("effVelocity").value)),
+             shooterType: document.getElementById("shooterType").value,
+             ratio: Math.max(0, parseFloat(document.getElementById("ratio").value)),
+             rampTime: Math.max(0, parseFloat(document.getElementById("rampRateNum").value)),
+             frictionAmps: Math.max(0, parseFloat(document.getElementById("frictionPreset").value)),
+        };
+      }
 
-        // Constraint: Idle RPM <= Target RPM
-        const targetVal = Math.max(
-          100,
-          parseFloat(document.getElementById("targetRpm").value),
-        );
-        const idleSlider = document.getElementById("idleRpm");
-        const idleNum = document.getElementById("idleRpmNum");
-
-        idleSlider.max = targetVal;
-        if (parseFloat(idleSlider.value) > targetVal) {
-          idleSlider.value = targetVal;
-          idleNum.value = targetVal;
-        }
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        const preset = document.getElementById("motorPreset").value;
-        const motor = MOTOR_DATA[preset];
+      function calculatePhysics(inputs, options = { draw: false, ctx: null }) {
+        // Unpack basics
+        const { motorPreset, ballMass, nMotors, gear, moi, targetRpm, idleRpm, angleDeg, bps, tx, ty, hd, iLimitPerMotor, spinUpLimit, burstCount, burstsPerMatch, ballDiaM, ballInertiaCoeff, busVoltageInput, simDriveLoad, etaV, shooterType, ratio, rampTime, frictionAmps } = inputs;
+        
+        const motor = MOTOR_DATA[motorPreset];
         const rInternal = 12.0 / motor.stallCurrent;
-
-        const m = Math.max(
-          0.01,
-          parseFloat(document.getElementById("ballMass").value),
-        );
-        const nMotors = Math.max(
-          1,
-          parseInt(document.getElementById("motorCount").value),
-        );
-        const gear = Math.max(
-          0.1,
-          parseFloat(document.getElementById("gearRatio").value),
-        );
-        const moi = Math.max(
-          0.0001,
-          parseFloat(document.getElementById("moi").value),
-        );
-        const targetRpm = Math.max(
-          100,
-          parseFloat(document.getElementById("targetRpm").value),
-        );
-        const idleRpm = Math.max(
-          0,
-          parseFloat(document.getElementById("idleRpm").value),
-        );
-        const angleDeg = Math.max(
-          0,
-          Math.min(90, parseFloat(document.getElementById("angle").value)),
-        );
-        const bps = Math.max(
-          0.1,
-          parseFloat(document.getElementById("bps").value),
-        );
-        const tx = Math.max(
-          0.1,
-          parseFloat(document.getElementById("targetX").value),
-        );
-        const ty = Math.max(
-          0,
-          parseFloat(document.getElementById("targetY").value),
-        );
-        const hd = Math.max(
-          0.05,
-          parseFloat(document.getElementById("hoopDia").value),
-        );
-        const iLimitPerMotor = Math.max(
-          1,
-          parseFloat(document.getElementById("currentLimit").value),
-        );
-        const spinUpLimit = Math.max(
-          1,
-          parseFloat(document.getElementById("spinUpCurrentLimit").value),
-        );
-        const burstCount = Math.max(
-          1,
-          parseInt(document.getElementById("burstCount").value),
-        );
-        const burstsPerMatch = Math.max(
-          0,
-          parseInt(document.getElementById("burstsPerMatch").value),
-        );
-        const ballDiaM = Math.max(
-          0.01,
-          parseFloat(document.getElementById("ballDia").value),
-        );
+        const driveCurrent = simDriveLoad ? 150.0 : 0.0;
+        
+        // MOI Check (Metadata)
         const ballRadius = ballDiaM / 2;
         const ballCrossArea = Math.PI * ballRadius * ballRadius;
-        const ballInertiaCoeff = parseFloat(
-          document.getElementById("ballInertiaType").value,
-        );
+        const topRatio = shooterType === "hood" ? 0 : ratio;
 
-        let busVoltageInput = Math.max(
-          1.0,
-          parseFloat(document.getElementById("sysVoltage").value),
-        );
-        const simDriveLoad = document.getElementById("simDriveLoad").checked;
-        const driveCurrent = simDriveLoad ? 150.0 : 0.0;
-
-        const etaV = Math.max(
-          0.1,
-          parseFloat(document.getElementById("effVelocity").value),
-        );
-        const type = document.getElementById("shooterType").value;
-        const topRatio =
-          type === "hood"
-            ? 0
-            : Math.max(0, parseFloat(document.getElementById("ratio").value));
-
-        drawWorld(tx, ty, hd);
+        if (options.draw && options.ctx) {
+             drawWorld(tx, ty, hd);
+        }
 
         const targetOmega = (targetRpm * 2 * Math.PI) / 60;
         const angleRad = (angleDeg * Math.PI) / 180;
@@ -1930,215 +2057,77 @@
         const wFreeRated = (motor.free * 2 * Math.PI) / 60;
         const kv = wFreeRated / 12.0;
 
-        // --- Duty Cycle Logic ---
+        // Duty Cycle Check
         const iHold = motor.stallCurrent * 0.05;
         const vBemfTarget = (targetOmega * gear) / kv;
-        const vResistive =
-          iHold * (rInternal + R_BRANCH) +
-          (nMotors * iHold + driveCurrent) * R_SHARED;
+        const vResistive = iHold * (rInternal + R_BRANCH) + (nMotors * iHold + driveCurrent) * R_SHARED;
         const vReq = vBemfTarget + vResistive;
         const dutyCycle = vReq / busVoltageInput;
-
-        const dutyEl = document.getElementById("stat-duty");
-        const dutyTip = document.getElementById("tip-duty-advice");
-        const dutyPct = Math.round(dutyCycle * 100);
-
-        let dutyStatus = "good";
-        if (dutyCycle > 1.0) {
-          dutyEl.textContent = "> 100% (Unreachable)";
-          dutyTip.innerHTML =
-            "<span class='text-red-300'>CRITICAL: Motor cannot reach Target RPM. Increase Voltage, Decrease Gear Ratio, or use faster motors.</span>";
-          dutyStatus = "bad";
-        } else if (dutyCycle > 0.9) {
-          dutyEl.textContent = `${dutyPct}% (Warning)`;
-          dutyTip.innerHTML =
-            "<span class='text-orange-300'>WARNING: Motor saturated. Recovery will be sluggish. Recommended: Decrease Gear Ratio.</span>";
-          dutyStatus = "bad";
-        } else if (dutyCycle < 0.8) {
-          dutyEl.textContent = `${dutyPct}% (Good)`;
-          dutyTip.innerHTML =
-            "<span class='text-emerald-300'>OPTIMAL: Good voltage overhead allows aggressive PID recovery.</span>";
-          dutyStatus = "good";
-        } else {
-          dutyEl.textContent = `${dutyPct}% (Marginal)`;
-          dutyTip.innerHTML =
-            "<span class='text-orange-300'>ACCEPTABLE: But performance may suffer at end-of-match voltage.</span>";
-          dutyStatus = "warn";
-        }
-        updateStatStatus("box-duty", "icon-duty", dutyStatus);
-
-        // ==========================================
-        // ADVANCED SPIN UP LOGIC (PID + Friction + Ramp)
-        // ==========================================
-
-        // 1. Setup Constants
-        const rampTime = Math.max(
-          0,
-          parseFloat(document.getElementById("rampRateNum").value),
-        );
-        const frictionAmps = Math.max(
-          0,
-          parseFloat(document.getElementById("frictionPreset").value),
-        );
-
-        // Calculate Mechanical Friction Torque (Constant Load)
-        // Torque = Kt * I * G * N
-        // Friction opposes motion, so it acts as a negative torque.
+        
+        // Spin Up Logic
         const frictionTorque = frictionAmps * motor.kt * nMotors * gear;
-
-        // Calculate Aerodynamic Drag Constant (Air Resistance Load)
-        // Heuristic: At Free Speed, motor uses ~10% torque just to fight windage.
+        
         const maxTorque = motor.stall * nMotors * gear * GEARBOX_EFF;
         const maxRPM = motor.free / gear;
         const maxOmega = (maxRPM * 2 * Math.PI) / 60;
         const dragConstant = (maxTorque * 0.1) / (maxOmega * maxOmega);
 
-        // 2. Simulation Loop Variables
         let spinUpTime = 0;
-        let spinOmega = 0; // Start at 0
-        let appliedVoltage = 0; // Voltage actually reaching motor terminals (after Ramp)
-
-        // Slew Rate Limiter: Max Volts per Second allowed
-        const maxVoltageSlew =
-          rampTime > 0 ? busVoltageInput / rampTime : 99999;
-
-        const spinDt = 0.002; // 2ms Resolution (Standard FRC Loop Cycle)
+        let spinOmega = 0; 
+        let appliedVoltage = 0; 
+        const maxVoltageSlew = rampTime > 0 ? busVoltageInput / rampTime : 99999;
+        const spinDt = 0.002; 
         let spinUnreachable = false;
-
-        // 3. The Loop
-        // Check theoretical limit first
-        if (targetOmega > (busVoltageInput * kv) / gear) {
+        
+         if (targetOmega > (busVoltageInput * kv) / gear) {
           spinUnreachable = true;
         } else {
-          let stallCount = 0;
-
-          // Accelerate until we settle at 99% of target
-          while (spinOmega < targetOmega * 0.99) {
-            // --- A. PID CONTROLLER (Bang-Bang with Ramp) ---
-            const currentRpm = (spinOmega * 60) / (2 * Math.PI);
-            const error = targetRpm - currentRpm;
-            // Bang-Bang: Full voltage if error exists
-            let commandVoltage = error > 0 ? busVoltageInput : 0;
-
-            // --- B. RAMP RATE LIMITER (Soft Start) ---
-            const maxChange = maxVoltageSlew * spinDt;
-            if (commandVoltage > appliedVoltage + maxChange) {
-              appliedVoltage += maxChange;
-            } else if (commandVoltage < appliedVoltage - maxChange) {
-              appliedVoltage -= maxChange;
-            } else {
-              appliedVoltage = commandVoltage;
-            }
-            
-            let effectiveLimit = spinUpLimit;
-
-            // Clamp to physical battery voltage
-            appliedVoltage = Math.max(
-              0,
-              Math.min(appliedVoltage, busVoltageInput),
-            );
-
-            // --- C. ELECTRICAL SOLVER (Branch Circuit) ---
-            const motorOmega = spinOmega * gear;
-            const vBemf = motorOmega / kv;
-
-            // Use appliedVoltage (Controller Output) vs DriveCurrent (System Load)
-            let iPhys = calculateSingleMotorCurrent(
-              appliedVoltage,
-              driveCurrent,
-              vBemf,
-              rInternal,
-              nMotors,
-            );
-            const actualI = Math.min(iPhys, effectiveLimit);
-
-            // --- D. TORQUE BALANCE (Newton's 2nd Law) ---
-            // Positive: Motor Drive
-            const motorT = actualI * motor.kt * nMotors * gear * GEARBOX_EFF;
-
-            // Negative: Aerodynamic Drag (Varies with Speed^2)
-            const aeroT = dragConstant * spinOmega * spinOmega;
-
-            // Negative: System Friction (Constant)
-            const systemFrictionT = frictionTorque;
-
-            // Net Torque = Drive - Drag - Friction
-            let netTorque = motorT - aeroT - systemFrictionT;
-
-            // Physics clamp: Friction cannot accelerate the wheel backwards from stop
-            if (netTorque < 0 && spinOmega <= 0) netTorque = 0;
-
-            // --- E. INTEGRATE ---
-            const alpha = netTorque / moi;
-
-            // Stall Detection
-            if (alpha <= 0.001 && spinOmega < targetOmega * 0.99) {
-              stallCount++;
-              if (stallCount > 200) {
-                // 0.4s stall timeout
-                spinUnreachable = true;
-                break;
-              }
-            } else {
-              stallCount = 0;
-            }
-
-            spinOmega += alpha * spinDt;
-            spinUpTime += spinDt;
-
-            if (spinUpTime > 15.0) {
-              spinUnreachable = true;
-              break;
-            }
-          }
+             // ... Spin Up Loop ...
+             let stallCount = 0;
+             while (spinOmega < targetOmega * 0.99) {
+                 const currentRpm = (spinOmega * 60) / (2 * Math.PI);
+                 const error = targetRpm - currentRpm;
+                 let commandVoltage = error > 0 ? busVoltageInput : 0;
+                 const maxChange = maxVoltageSlew * spinDt;
+                 if (commandVoltage > appliedVoltage + maxChange) appliedVoltage += maxChange;
+                 else if (commandVoltage < appliedVoltage - maxChange) appliedVoltage -= maxChange;
+                 else appliedVoltage = commandVoltage;
+                 
+                  appliedVoltage = Math.max(0, Math.min(appliedVoltage, busVoltageInput));
+                  const motorOmega = spinOmega * gear;
+                  const vBemf = motorOmega / kv;
+                  let iPhys = calculateSingleMotorCurrent(appliedVoltage, driveCurrent, vBemf, rInternal, nMotors);
+                  const actualI = Math.min(iPhys, spinUpLimit);
+                  const motorT = actualI * motor.kt * nMotors * gear * GEARBOX_EFF;
+                  const aeroT = dragConstant * spinOmega * spinOmega;
+                  const systemFrictionT = frictionTorque;
+                  let netTorque = motorT - aeroT - systemFrictionT;
+                  if (netTorque < 0 && spinOmega <= 0) netTorque = 0;
+                  const alpha = netTorque / moi;
+                   if (alpha <= 0.001 && spinOmega < targetOmega * 0.99) {
+                      stallCount++;
+                      if (stallCount > 200) { spinUnreachable = true; break; }
+                   } else { stallCount = 0; }
+                   
+                   spinOmega += alpha * spinDt;
+                   spinUpTime += spinDt;
+                    if (spinUpTime > 15.0) { spinUnreachable = true; break; }
+             }
         }
-
-        const spinUpEl = document.getElementById("stat-spin-up");
-        const spinTip = document.getElementById("tip-spinup-advice");
-        let spinStatus = "good";
-
-        if (spinUnreachable) {
-          spinUpEl.textContent = "Unreachable";
-          spinTip.innerHTML =
-            "<span class='text-red-300'>Target RPM exceeds the motor's free speed. Decrease Gear Ratio or Increase Voltage.</span>";
-          spinStatus = "bad";
-        } else {
-          spinUpEl.textContent = spinUpTime.toFixed(2) + " s";
-          if (spinUpTime > 3.0) {
-            spinTip.innerHTML =
-              "<span class='text-orange-300'>Slow Spin-up. Reduce MOI, Increase Current Limit, or Add Motors.</span>";
-            spinStatus = "warn";
-          } else {
-            spinTip.innerHTML =
-              "<span class='text-emerald-300'>Fast Spin-up. System is responsive.</span>";
-            spinStatus = "good";
-          }
-        }
-        updateStatStatus("box-spin-up", "icon-spin-up", spinStatus);
-
-        // --- Idle Calculations (Simplified for brevity) ---
-        // reused from above: maxTorque, maxRPM, maxOmega, dragConstant
+        
+        // Idle Power
         const idleOmega = (idleRpm * 2 * Math.PI) / 60;
         const idleDragTorque = dragConstant * idleOmega * idleOmega;
-        let idleCurrentTotal =
-          idleDragTorque / (motor.kt * gear * nMotors * GEARBOX_EFF);
+        let idleCurrentTotal = idleDragTorque / (motor.kt * gear * nMotors * GEARBOX_EFF);
         idleCurrentTotal = Math.max(idleCurrentTotal, 0);
-        const idleCopperLoss =
-          Math.pow(idleCurrentTotal / nMotors, 2) * rInternal * nMotors;
+        const idleCopperLoss = Math.pow(idleCurrentTotal / nMotors, 2) * rInternal * nMotors;
         const idleIronLoss = 20 * (idleRpm / 6000) * nMotors;
         const totalIdleWatts = idleCopperLoss + idleIronLoss;
         const keTarget = 0.5 * moi * targetOmega * targetOmega;
         const spinUpCostJoules = keTarget * 2.5;
-        let breakevenTime = spinUpCostJoules / totalIdleWatts;
-        if (totalIdleWatts < 1) breakevenTime = 999;
-        document.getElementById("stat-idle-power").textContent =
-          Math.round(totalIdleWatts) + " W";
-        const bkTime = Math.round(breakevenTime);
-        document.getElementById("stat-breakeven").textContent = bkTime + " s";
-        updateStatStatus("box-breakeven", "icon-breakeven", "neutral");
-
-        // --- Burst Simulation (Using Initial RPM) ---
-        let currentOmega = targetOmega; // Changed from initialOmega to targetOmega
+        
+        // Burst Simulation
+        let currentOmega = targetOmega;
         let minOmegaSeen = targetOmega;
         let hits = 0;
         let velocities = [];
@@ -2150,303 +2139,299 @@
         let finalBallSpin = 0;
         let rpmHistory = [];
         let currentHistory = [];
+        
+        // Optimization: Only record history if drawing or specifically requested
+        const recordHistory = options.draw || options.recordHistory;
 
         for (let i = 0; i < burstCount; i++) {
-          const vSurfaceMain = currentOmega * WHEEL_RADIUS;
-          const vSurfaceTop = vSurfaceMain * topRatio;
-          let vLaunch, spinRadS;
-          if (type === "hood") {
-            vLaunch = vSurfaceMain * etaV;
-            spinRadS = (vSurfaceMain * etaV) / ballRadius;
-          } else {
-            vLaunch = ((vSurfaceMain + vSurfaceTop) / 2) * etaV;
-            spinRadS = ((vSurfaceMain - vSurfaceTop) / (2 * ballRadius)) * etaV;
-          }
-          velocities.push(vLaunch);
-          finalBallSpin = spinRadS;
-          const hue = (200 + i * 15) % 360;
-          const opacity = burstCount > 50 ? 0.6 : 0.8;
-          if (
-            drawParabola(
-              vLaunch,
-              angleRad,
-              startX,
-              startY,
-              tx,
-              ty,
-              hd,
-              spinRadS,
-              ballDiaM,
-              ballCrossArea,
-              m,
-              `hsla(${hue}, 80%, 50%, ${opacity})`,
-            )
-          )
-            hits++;
-          const ballKE_Trans = 0.5 * m * vLaunch * vLaunch;
-          const ballI = ballInertiaCoeff * m * ballRadius * ballRadius;
-          const ballKE_Rot = 0.5 * ballI * spinRadS * spinRadS;
-          totalLaunchEnergy += ballKE_Trans;
-          totalSpinEnergy += ballKE_Rot;
-          const energyExtracted = (ballKE_Trans + ballKE_Rot) / ETA_E;
-          const sysKE = 0.5 * moi * currentOmega * currentOmega;
-          let energyAfter = sysKE - energyExtracted;
-          currentOmega =
-            energyAfter > 0 ? Math.sqrt((2 * energyAfter) / moi) : 0;
-          if (currentOmega < minOmegaSeen) minOmegaSeen = currentOmega;
-          const subSteps = 20;
-          const dt = delay / subSteps;
-          for (let s = 0; s < subSteps; s++) {
-            const motorOmega = currentOmega * gear;
-            const vBemf = motorOmega / kv;
-            let iPhys = calculateSingleMotorCurrent(
-              busVoltageInput,
-              driveCurrent,
-              vBemf,
-              rInternal,
-              nMotors,
-            );
-            const actualI = Math.min(iPhys, iLimitPerMotor);
-            const systemAmps = actualI * nMotors;
-            if (systemAmps > peakCurrentTotal) peakCurrentTotal = systemAmps;
-            totalAmpsHistory += systemAmps * dt;
-            const heatWatts = actualI * actualI * rInternal * nMotors;
-            totalHeatJoule += heatWatts * dt;
-            const torque = actualI * motor.kt * nMotors * gear * GEARBOX_EFF;
-            const alpha = torque / moi;
-            currentOmega = Math.min(targetOmega, currentOmega + alpha * dt); // Recovery capped at Target
-
-            if (burstCount > 50) {
-              if (s % 5 === 0) {
-                rpmHistory.push((currentOmega * 60) / (2 * Math.PI));
-                currentHistory.push(systemAmps);
-              }
+            const vSurfaceMain = currentOmega * WHEEL_RADIUS;
+            const vSurfaceTop = vSurfaceMain * topRatio;
+            let vLaunch, spinRadS;
+            if (shooterType === "hood") {
+                vLaunch = vSurfaceMain * etaV;
+                spinRadS = (vSurfaceMain * etaV) / ballRadius;
             } else {
-              rpmHistory.push((currentOmega * 60) / (2 * Math.PI));
-              currentHistory.push(systemAmps);
+                vLaunch = ((vSurfaceMain + vSurfaceTop) / 2) * etaV;
+                spinRadS = ((vSurfaceMain - vSurfaceTop) / (2 * ballRadius)) * etaV;
             }
-          }
+            velocities.push(vLaunch);
+            finalBallSpin = spinRadS;
+            
+            // Trajectory
+            // Note: simulateTrajectory handles null ctx safely
+            const hue = (200 + i * 15) % 360;
+            const opacity = burstCount > 50 ? 0.6 : 0.8;
+            
+            // NOTE: We assume drawParabola is RENAMED to simulateTrajectory in a separate step or is available.
+            // If the rename step hasn't happened yet, we might break temporarily if we use the new name.
+            // But we will use the NEW name here: simulateTrajectory.
+            // We pass options.ctx.
+            const didHit = simulateTrajectory(vLaunch, angleRad, startX, startY, tx, ty, hd, spinRadS, ballDiaM, ballCrossArea, ballMass, `hsla(${hue}, 80%, 50%, ${opacity})`, options.ctx);
+            if (didHit) hits++;
+            
+            const ballKE_Trans = 0.5 * ballMass * vLaunch * vLaunch;
+            const ballI = ballInertiaCoeff * ballMass * ballRadius * ballRadius;
+            const ballKE_Rot = 0.5 * ballI * spinRadS * spinRadS;
+            totalLaunchEnergy += ballKE_Trans;
+            totalSpinEnergy += ballKE_Rot;
+            const energyExtracted = (ballKE_Trans + ballKE_Rot) / ETA_E;
+            const sysKE = 0.5 * moi * currentOmega * currentOmega;
+            let energyAfter = sysKE - energyExtracted;
+            currentOmega = energyAfter > 0 ? Math.sqrt((2 * energyAfter) / moi) : 0;
+            if (currentOmega < minOmegaSeen) minOmegaSeen = currentOmega;
+            
+            // Recovery
+            const subSteps = 20;
+            const dt = delay / subSteps;
+            for (let s = 0; s < subSteps; s++) {
+                const motorOmega = currentOmega * gear;
+                const vBemf = motorOmega / kv;
+                let iPhys = calculateSingleMotorCurrent(busVoltageInput, driveCurrent, vBemf, rInternal, nMotors);
+                const actualI = Math.min(iPhys, iLimitPerMotor);
+                const systemAmps = actualI * nMotors;
+                if (systemAmps > peakCurrentTotal) peakCurrentTotal = systemAmps;
+                totalAmpsHistory += systemAmps * dt;
+                const heatWatts = actualI * actualI * rInternal * nMotors;
+                totalHeatJoule += heatWatts * dt;
+                const torque = actualI * motor.kt * nMotors * gear * GEARBOX_EFF;
+                const alpha = torque / moi;
+                currentOmega = Math.min(targetOmega, currentOmega + alpha * dt);
+                
+                if (recordHistory) {
+                     if (burstCount > 50) {
+                        if (s % 5 === 0) {
+                            rpmHistory.push((currentOmega * 60) / (2 * Math.PI));
+                            currentHistory.push(systemAmps);
+                        }
+                     } else {
+                        rpmHistory.push((currentOmega * 60) / (2 * Math.PI));
+                        currentHistory.push(systemAmps);
+                     }
+                }
+            }
         }
-
-        // Stats Update
-        const spinRPM = (finalBallSpin * 60) / (2 * Math.PI);
-        const spinPct =
-          (totalSpinEnergy / (totalSpinEnergy + totalLaunchEnergy)) * 100;
-        const minRPM = (minOmegaSeen * 60) / (2 * Math.PI);
-
-        document.getElementById("stat-spin").textContent =
-          Math.round(spinRPM) + " RPM";
-        document.getElementById("stat-hits").textContent =
-          `${Math.round((hits / burstCount) * 100)}%`;
-        document.getElementById("stat-peak-i").textContent =
-          Math.round(peakCurrentTotal) + " A";
-        document.getElementById("stat-min-e").textContent =
-          Math.round(minRPM) + " RPM";
-        document.getElementById("stat-exit-v").textContent =
-          velocities[velocities.length - 1].toFixed(1) + " m/s";
-        document.getElementById("stat-heat").textContent =
-          Math.round(totalHeatJoule) + " J";
-
-        // --- V6.1 MATCH CONSUMPTION CALC ---
-        // 1. Initial Spin Up Energy (0 -> Idle)
-        // KE_idle = 0.5 * I * w_idle^2
-        // Electrical Cost ~= KE * 2.5 (heuristic for resistive loss during accel)
-        // Ah = Energy(J) / Voltage / 3600
+        
+        // Match Calc
         const keIdle = 0.5 * moi * idleOmega * idleOmega;
         const initialSpinUpJoules = keIdle * 2.5;
         const initialAh = initialSpinUpJoules / busVoltageInput / 3600;
-
-        // 2. Burst Energy (Transition Idle->Target + Firing)
-        // Transition Energy: KE_target - KE_idle
         const keTargetFull = 0.5 * moi * targetOmega * targetOmega;
         let transitionJoules = (keTargetFull - keIdle) * 2.5;
-        if (transitionJoules < 0) transitionJoules = 0; // Braking/Coasting assumed free/regenerative neglected
-
-        // Firing Energy: The simulation loop calculated 'totalAmpsHistory' (Amp-Seconds) for 1 burst
+        if (transitionJoules < 0) transitionJoules = 0;
         const firingAh = totalAmpsHistory / 3600;
-
-        // Transition Current: Approximate avg current during transition = Stall/2?
-        // Better: use energy. Ah = Joules / Volts / 3600
         const transitionAh = transitionJoules / busVoltageInput / 3600;
-
         const ahPerBurst = transitionAh + firingAh;
-
-        // 3. Idle Energy
-        // Total Match Time = 150s
-        // Time in Bursts:
-        //    Transition Time: Approx spinUpTime (0->Target) * (Target-Idle)/Target?
-        //    Let's use the spinUpTime metric roughly scaled, or just assume it's small (1s)
-        //    Burst Duration = burstCount * delay
         const burstDuration = burstCount * delay;
-        const estimatedTransitionTime =
-          spinUpTime * ((targetRpm - idleRpm) / targetRpm); // Rough scale
-        const totalBurstTime =
-          burstsPerMatch *
-          (Math.max(0, estimatedTransitionTime) + burstDuration);
-
+        const estimatedTransitionTime = spinUpTime * ((targetRpm - idleRpm) / targetRpm);
+        const totalBurstTime = burstsPerMatch * (Math.max(0, estimatedTransitionTime) + burstDuration);
         const idleTime = Math.max(0, 150 - totalBurstTime);
-        // Idle Power = totalIdleWatts. Ah = Watts * Hours / Volts
         const idleAh = (totalIdleWatts * (idleTime / 3600)) / busVoltageInput;
-
-        // TOTAL
         const totalMatchAh = initialAh + burstsPerMatch * ahPerBurst + idleAh;
-
-        const matchEnergyEl = document.getElementById("stat-match-energy");
-        matchEnergyEl.textContent = totalMatchAh.toFixed(2) + " Ah";
-
-        const matchTip = document.getElementById("tip-match-advice");
-        if (totalMatchAh > 15) {
-          matchTip.innerHTML =
-            "<span class='text-red-300'>CRITICAL: Consumes >15Ah. Nearly drains a standard FRC battery.</span>";
-          updateStatStatus("box-match-energy", "icon-match-energy", "bad");
-        } else if (totalMatchAh > 8) {
-          matchTip.innerHTML =
-            "<span class='text-orange-300'>Heavy Load. Ensure battery is fresh.</span>";
-          updateStatStatus("box-match-energy", "icon-match-energy", "warn");
-        } else {
-          matchTip.innerHTML =
-            "<span class='text-emerald-300'>Efficient. Safe for standard 18Ah battery.</span>";
-          updateStatStatus("box-match-energy", "icon-match-energy", "good");
-        }
-
-        // Dynamic Advice
-        const hitTip = document.getElementById("tip-success-advice");
-        const pctHits = (hits / burstCount) * 100;
-        let hitsStatus = "good";
-        if (pctHits < 90) {
-          hitTip.innerHTML =
-            "<span class='text-orange-300'>Improve consistency by increasing MOI (reduce RPM drop) or increasing Motor Torque (faster recovery).</span>";
-          hitsStatus = pctHits < 50 ? "bad" : "warn";
-        } else
-          hitTip.innerHTML =
-            "<span class='text-emerald-300'>Excellent consistency.</span>";
-        updateStatStatus("box-hits", "icon-hits", hitsStatus);
-
-        const minRpmTip = document.getElementById("tip-minrpm-advice");
-        const drop = targetRpm - minRPM;
-        let minRpmStatus = "good";
-        if (drop > 1000) {
-          minRpmTip.innerHTML = `<span class='text-red-300'>CRITICAL: Dropping ${Math.round(drop)} RPM. System effectively stalling. Increase MOI or Motors.</span>`;
-          minRpmStatus = "bad";
-        } else if (drop > 500) {
-          minRpmTip.innerHTML = `<span class='text-orange-300'>Dropping ${Math.round(drop)} RPM per burst. Increase MOI to stabilize.</span>`;
-          minRpmStatus = "warn";
-        } else
-          minRpmTip.innerHTML =
-            "<span class='text-emerald-300'>Stable RPM holding.</span>";
-        updateStatStatus("box-min-e", "icon-min-e", minRpmStatus);
-
-        const heatTip = document.getElementById("tip-heat-advice");
-        let heatStatus = "good";
-        if (totalHeatJoule > 10000) {
-          heatTip.innerHTML =
-            "<span class='text-red-300'>CRITICAL: Extreme heating (>10kJ). Motors risk burnout quickly.</span>";
-          heatStatus = "bad";
-        } else if (totalHeatJoule > 5000) {
-          heatTip.innerHTML =
-            "<span class='text-orange-300'>WARNING: High heating. Reduce burst duration or add motors to share load.</span>";
-          heatStatus = "warn";
-        } else
-          heatTip.innerHTML =
-            "<span class='text-emerald-300'>Thermal load acceptable.</span>";
-        updateStatStatus("box-heat", "icon-heat", heatStatus);
-
-        const currentTip = document.getElementById("tip-current-advice");
-        let currentStatus = "good";
-        if (peakCurrentTotal > 120) {
-          currentTip.innerHTML =
-            "<span class='text-red-300'>WARNING: Exceeds 120A main breaker rating. Risk of trip.</span>";
-          currentStatus = "bad";
-        } else if (peakCurrentTotal > 80) {
-          currentTip.innerHTML =
-            "<span class='text-orange-300'>High Load. Ensure robust wiring.</span>";
-          currentStatus = "warn";
-        } else
-          currentTip.innerHTML =
-            "<span class='text-emerald-300'>Within electrical limits.</span>";
-        updateStatStatus("box-peak-i", "icon-peak-i", currentStatus);
-
-        // --- V6.0 OVERALL STATUS LOGIC ---
-        const overallBox = document.getElementById("box-overall");
-        const overallText = document.getElementById("stat-overall");
-        const overallIcon = document.getElementById("icon-overall");
-        const overallTip = document.getElementById("tip-overall-advice");
-
-        let errors = [];
-        let warnings = [];
-
-        // 1. Feasibility Check
-        if (!isMoiPossible)
-          errors.push(
-            "Mechanical: Flywheel dimensions too small for target MOI.",
-          );
-
-        // 2. Control Check
-        if (dutyStatus === "bad")
-          errors.push(
-            "Electrical: Motor saturated (Duty Cycle > 90%). System cannot reach speed.",
-          );
-        else if (dutyStatus === "warn")
-          warnings.push(
-            "Electrical: Low voltage headroom. Performance may dip at end of match.",
-          );
-
-        // 3. Spin Up Check
-        if (spinStatus === "bad")
-          errors.push("Performance: Target RPM unreachable (Speed limit).");
-        else if (spinStatus === "warn")
-          warnings.push("Performance: Spin up takes > 3s. Slow response time.");
-
-        // 4. Heat Check
-        if (heatStatus === "bad")
-          errors.push("Thermal: Motor heating critical. Risk of burnout.");
-        else if (heatStatus === "warn")
-          warnings.push("Thermal: High heat generation.");
-
-        // 5. Electrical Check
-        if (currentStatus === "bad")
-          errors.push(
-            "Electrical: Peak current > 120A. Main breaker trip risk.",
-          );
-        else if (currentStatus === "warn")
-          warnings.push("Electrical: High current draw.");
-
-        // 6. Consistency
-        if (hitsStatus === "bad")
-          errors.push("Accuracy: Success rate < 50%. System ineffective.");
-        else if (hitsStatus === "warn")
-          warnings.push("Accuracy: Success rate < 90%. Inconsistent shots.");
-
-        // Determine Overall State
-        overallBox.classList.remove(
-          "status-good",
-          "status-warn",
-          "status-bad",
-          "status-neutral",
-        );
-
-        if (errors.length > 0) {
-          overallBox.classList.add("status-bad");
-          overallText.textContent = "NO GO";
-          overallIcon.textContent = "✕";
-          overallTip.innerHTML = `<ul class='list-disc pl-4 text-red-300'><li>${errors.join("</li><li>")}</li></ul>`;
-        } else if (warnings.length > 0) {
-          overallBox.classList.add("status-warn");
-          overallText.textContent = "MARGINAL";
-          overallIcon.textContent = "⚠";
-          overallTip.innerHTML = `<ul class='list-disc pl-4 text-orange-300'><li>${warnings.join("</li><li>")}</li></ul>`;
-        } else {
-          overallBox.classList.add("status-good");
-          overallText.textContent = "READY";
-          overallIcon.textContent = "✓";
-          overallTip.textContent =
-            "System nominal. Good headroom, thermal profile, and consistency.";
-        }
-
-        drawMonitor(rpmHistory, currentHistory, targetRpm);
+        
+        return {
+            dutyCycle,
+            spinUpTime,
+            spinUnreachable,
+            totalIdleWatts,
+            breakevenTime: totalIdleWatts < 1 ? 999 : spinUpCostJoules / totalIdleWatts,
+            hits,
+            burstCount,
+            peakCurrentTotal,
+            minRPM: (minOmegaSeen * 60) / (2 * Math.PI),
+            exitVelocity: velocities.length > 0 ? velocities[velocities.length - 1] : 0,
+            totalHeatJoule,
+            totalMatchAh,
+            targetRpm,
+            rpmHistory,
+            currentHistory,
+            finalBallSpin
+        };
       }
 
-      function drawParabola(
+      function updateUI(results, inputs) {
+          const { dutyCycle, spinUpTime, spinUnreachable, totalIdleWatts, breakevenTime, hits, burstCount, peakCurrentTotal, minRPM, exitVelocity, totalHeatJoule, totalMatchAh, targetRpm, rpmHistory, currentHistory, finalBallSpin } = results;
+          
+          // MOI UI
+          const isMoiPossible = calculateFlywheelDesign(); // Keep this coupled to UI for now as it updates the specific box
+          
+          // Duty UI
+          const dutyEl = document.getElementById("stat-duty");
+          const dutyTip = document.getElementById("tip-duty-advice");
+          const dutyPct = Math.round(dutyCycle * 100);
+          let dutyStatus = "good";
+           if (dutyCycle > 1.0) {
+              dutyEl.textContent = "> 100% (Unreachable)";
+              dutyTip.innerHTML = "<span class='text-red-300'>CRITICAL: Motor cannot reach Target RPM. Increase Voltage, Decrease Gear Ratio, or use faster motors.</span>";
+              dutyStatus = "bad";
+            } else if (dutyCycle > 0.9) {
+              dutyEl.textContent = `${dutyPct}% (Warning)`;
+              dutyTip.innerHTML = "<span class='text-orange-300'>WARNING: Motor saturated. Recovery will be sluggish. Recommended: Decrease Gear Ratio.</span>";
+              dutyStatus = "bad";
+            } else if (dutyCycle < 0.8) {
+              dutyEl.textContent = `${dutyPct}% (Good)`;
+              dutyTip.innerHTML = "<span class='text-emerald-300'>OPTIMAL: Good voltage overhead allows aggressive PID recovery.</span>";
+              dutyStatus = "good";
+            } else {
+              dutyEl.textContent = `${dutyPct}% (Marginal)`;
+              dutyTip.innerHTML = "<span class='text-orange-300'>ACCEPTABLE: But performance may suffer at end-of-match voltage.</span>";
+              dutyStatus = "warn";
+            }
+            updateStatStatus("box-duty", "icon-duty", dutyStatus);
+            
+            // Spin UI
+            const spinUpEl = document.getElementById("stat-spin-up");
+            const spinTip = document.getElementById("tip-spinup-advice");
+            let spinStatus = "good";
+            if (spinUnreachable) {
+              spinUpEl.textContent = "Unreachable";
+              spinTip.innerHTML = "<span class='text-red-300'>Target RPM exceeds the motor's free speed. Decrease Gear Ratio or Increase Voltage.</span>";
+              spinStatus = "bad";
+            } else {
+              spinUpEl.textContent = spinUpTime.toFixed(2) + " s";
+              if (spinUpTime > 3.0) {
+                spinTip.innerHTML = "<span class='text-orange-300'>Slow Spin-up. Reduce MOI, Increase Current Limit, or Add Motors.</span>";
+                spinStatus = "warn";
+              } else {
+                spinTip.innerHTML = "<span class='text-emerald-300'>Fast Spin-up. System is responsive.</span>";
+                spinStatus = "good";
+              }
+            }
+            updateStatStatus("box-spin-up", "icon-spin-up", spinStatus);
+            
+            // Stats UI
+             document.getElementById("stat-idle-power").textContent = Math.round(totalIdleWatts) + " W";
+             document.getElementById("stat-breakeven").textContent = Math.round(breakevenTime) + " s";
+             updateStatStatus("box-breakeven", "icon-breakeven", "neutral");
+             
+             const spinRPM = (finalBallSpin * 60) / (2 * Math.PI);
+             document.getElementById("stat-spin").textContent = Math.round(spinRPM) + " RPM";
+             document.getElementById("stat-hits").textContent = `${Math.round((hits / burstCount) * 100)}%`;
+             document.getElementById("stat-peak-i").textContent = Math.round(peakCurrentTotal) + " A";
+             document.getElementById("stat-min-e").textContent = Math.round(minRPM) + " RPM";
+             document.getElementById("stat-exit-v").textContent = exitVelocity.toFixed(1) + " m/s";
+             document.getElementById("stat-heat").textContent = Math.round(totalHeatJoule) + " J";
+             document.getElementById("stat-match-energy").textContent = totalMatchAh.toFixed(2) + " Ah";
+             
+             // Dynamic Advice Updates (Match Energy, Hits, MinRPM, Heat, Current)
+             const matchTip = document.getElementById("tip-match-advice");
+             if (totalMatchAh > 15) {
+               matchTip.innerHTML = "<span class='text-red-300'>CRITICAL: Consumes >15Ah. Nearly drains a standard FRC battery.</span>";
+               updateStatStatus("box-match-energy", "icon-match-energy", "bad");
+             } else if (totalMatchAh > 8) {
+               matchTip.innerHTML = "<span class='text-orange-300'>Heavy Load. Ensure battery is fresh.</span>";
+               updateStatStatus("box-match-energy", "icon-match-energy", "warn");
+             } else {
+               matchTip.innerHTML = "<span class='text-emerald-300'>Efficient. Safe for standard 18Ah battery.</span>";
+               updateStatStatus("box-match-energy", "icon-match-energy", "good");
+             }
+             
+             const hitTip = document.getElementById("tip-success-advice");
+             const pctHits = (hits / burstCount) * 100;
+             let hitsStatus = "good";
+             if (pctHits < 90) {
+               hitTip.innerHTML = "<span class='text-orange-300'>Improve consistency by increasing MOI (reduce RPM drop) or increasing Motor Torque (faster recovery).</span>";
+               hitsStatus = pctHits < 50 ? "bad" : "warn";
+             } else hitTip.innerHTML = "<span class='text-emerald-300'>Excellent consistency.</span>";
+             updateStatStatus("box-hits", "icon-hits", hitsStatus);
+
+            const minRpmTip = document.getElementById("tip-minrpm-advice");
+            const drop = targetRpm - minRPM;
+            let minRpmStatus = "good";
+            if (drop > 1000) {
+              minRpmTip.innerHTML = `<span class='text-red-300'>CRITICAL: Dropping ${Math.round(drop)} RPM. System effectively stalling. Increase MOI or Motors.</span>`;
+              minRpmStatus = "bad";
+            } else if (drop > 500) {
+              minRpmTip.innerHTML = `<span class='text-orange-300'>Dropping ${Math.round(drop)} RPM per burst. Increase MOI to stabilize.</span>`;
+              minRpmStatus = "warn";
+            } else minRpmTip.innerHTML = "<span class='text-emerald-300'>Stable RPM holding.</span>";
+            updateStatStatus("box-min-e", "icon-min-e", minRpmStatus);
+            
+            const heatTip = document.getElementById("tip-heat-advice");
+            let heatStatus = "good";
+            if (totalHeatJoule > 10000) {
+              heatTip.innerHTML = "<span class='text-red-300'>CRITICAL: Extreme heating (>10kJ). Motors risk burnout quickly.</span>";
+              heatStatus = "bad";
+            } else if (totalHeatJoule > 5000) {
+              heatTip.innerHTML = "<span class='text-orange-300'>WARNING: High heating. Reduce burst duration or add motors to share load.</span>";
+              heatStatus = "warn";
+            } else heatTip.innerHTML = "<span class='text-emerald-300'>Thermal load acceptable.</span>";
+            updateStatStatus("box-heat", "icon-heat", heatStatus);
+            
+            const currentTip = document.getElementById("tip-current-advice");
+            let currentStatus = "good";
+            if (peakCurrentTotal > 120) {
+              currentTip.innerHTML = "<span class='text-red-300'>WARNING: Exceeds 120A main breaker rating. Risk of trip.</span>";
+              currentStatus = "bad";
+            } else if (peakCurrentTotal > 80) {
+              currentTip.innerHTML = "<span class='text-orange-300'>High Load. Ensure robust wiring.</span>";
+              currentStatus = "warn";
+            } else currentTip.innerHTML = "<span class='text-emerald-300'>Within electrical limits.</span>";
+            updateStatStatus("box-peak-i", "icon-peak-i", currentStatus);
+
+            // Overall Status Logic
+            const overallBox = document.getElementById("box-overall");
+            const overallText = document.getElementById("stat-overall");
+            const overallIcon = document.getElementById("icon-overall");
+            const overallTip = document.getElementById("tip-overall-advice");
+            let errors = [];
+            let warnings = [];
+            if (!isMoiPossible) errors.push("Mechanical: Flywheel dimensions too small for target MOI.");
+            if (dutyStatus === "bad") errors.push("Electrical: Motor saturated (Duty Cycle > 90%). System cannot reach speed.");
+            else if (dutyStatus === "warn") warnings.push("Electrical: Low voltage headroom. Performance may dip at end of match.");
+            if (spinStatus === "bad") errors.push("Performance: Target RPM unreachable (Speed limit).");
+            else if (spinStatus === "warn") warnings.push("Performance: Spin up takes > 3s. Slow response time.");
+            if (heatStatus === "bad") errors.push("Thermal: Motor heating critical. Risk of burnout.");
+            else if (heatStatus === "warn") warnings.push("Thermal: High heat generation.");
+            if (currentStatus === "bad") errors.push("Electrical: Peak current > 120A. Main breaker trip risk.");
+            else if (currentStatus === "warn") warnings.push("Electrical: High current draw.");
+            if (hitsStatus === "bad") errors.push("Accuracy: Success rate < 50%. System ineffective.");
+            else if (hitsStatus === "warn") warnings.push("Accuracy: Success rate < 90%. Inconsistent shots.");
+            
+            overallBox.classList.remove("status-good", "status-warn", "status-bad", "status-neutral");
+            if (errors.length > 0) {
+                overallBox.classList.add("status-bad");
+                overallText.textContent = "NO GO";
+                overallIcon.textContent = "✕";
+                overallTip.innerHTML = `<ul class='list-disc pl-4 text-red-300'><li>${errors.join("</li><li>")}</li></ul>`;
+            } else if (warnings.length > 0) {
+                overallBox.classList.add("status-warn");
+                overallText.textContent = "MARGINAL";
+                overallIcon.textContent = "⚠";
+                overallTip.innerHTML = `<ul class='list-disc pl-4 text-orange-300'><li>${warnings.join("</li><li>")}</li></ul>`;
+            } else {
+                overallBox.classList.add("status-good");
+                overallText.textContent = "READY";
+                overallIcon.textContent = "✓";
+                overallTip.textContent = "System nominal. Good headroom, thermal profile, and consistency.";
+            }
+
+            drawMonitor(rpmHistory, currentHistory, targetRpm);
+      }
+
+      function simulate() {
+        const inputs = getInputs();
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Mechanical Check (still needed for UI feedback on the designer)
+         const isMoiPossible = calculateFlywheelDesign();
+         
+         // Idle Check Constraint
+         const targetVal = inputs.targetRpm;
+         const idleSlider = document.getElementById("idleRpm");
+         const idleNum = document.getElementById("idleRpmNum");
+         idleSlider.max = targetVal;
+         if (parseFloat(idleSlider.value) > targetVal) {
+             idleSlider.value = targetVal;
+             idleNum.value = targetVal;
+             inputs.idleRpm = targetVal; 
+         }
+
+        const results = calculatePhysics(inputs, { draw: true, ctx: ctx });
+        updateUI(results, inputs);
+      }
+
+      function simulateTrajectory(
         v0,
         theta,
         x0,
@@ -2459,6 +2444,7 @@
         ballArea,
         mass,
         color,
+        ctx
       ) {
         const vx0 = v0 * Math.cos(theta);
         const vy0 = v0 * Math.sin(theta);
@@ -2467,10 +2453,14 @@
         let y = y0;
         let vx = vx0;
         let vy = vy0;
-        ctx.beginPath();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.moveTo(x0, y0);
+        
+        if (ctx) {
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.moveTo(x0, y0);
+        }
+        
         const dt = 0.008;
         for (let t = 0; t < 6; t += dt) {
           const vMag = Math.sqrt(vx * vx + vy * vy);
@@ -2505,10 +2495,534 @@
             const margin = (hd - ballDia) / 2;
             if (Math.abs(realX - tx) <= margin && margin > 0) hit = true;
           }
-          ctx.lineTo(x, y);
+          if (ctx) ctx.lineTo(x, y);
         }
-        ctx.stroke();
+        if (ctx) ctx.stroke();
         return hit;
+      }
+
+      // ==========================================
+      // OPTIMIZATION MODE LOGIC
+      // ==========================================
+
+      let currentResults = []; // Store last run results
+
+      // 1. Populate Parameters Table on Load
+      function populateParamsTable() {
+        // Define Optimizer Defaults
+        const OPTIMIZER_DEFAULTS = {
+          motorCount: { min: 2, max: 5, step: 1 },
+          gearRatio: { min: 0.2, max: 1.5, step: 0.05 },
+          moi: { min: 0.0002, max: 0.002, step: 0.0001 },
+          targetRpm: { min: 2808.00, max: 4212.00, step: 10 },
+          angle: { min: 44.80, max: 67.20, step: 1 },
+          currentLimit: { min: 7, max: 14, step: 0.5 }
+        };
+
+        const table = document.getElementById("opt-params-table");
+        table.innerHTML = "";
+
+        // Add Motor Preset (Special Case)
+        // Fix: Transform MOTOR_DATA keys to proper labels
+        const motorOptions = {};
+        for (const key of Object.keys(MOTOR_DATA)) {
+            motorOptions[key] = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        }
+        addParamRow(table, "motorPreset", "Motor Type", "select", motorOptions, "Select the motor type to use its specific Torque/RPM/Efficiency curves.");
+        
+        // Add Standard IDs
+        ids.forEach(id => {
+            // Skip readonly/irrelevant or handle specifically if needed
+            // For now, assume all numeric IDs are optimizable ranges
+            const el = document.getElementById(id);
+            if (!el) return;
+            
+            // Nice Label
+            let label = id.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+            
+            // Scrape Tooltip if available
+            let tooltipText = "";
+            let cursor = el;
+            // Traverse up to find the container that holds the tooltip
+            // Max 4 levels to avoid performance hit or going too broad
+            for(let i=0; i<4; i++) {
+                if(!cursor || cursor.tagName === 'BODY' || cursor.classList.contains('control-card')) break;
+                
+                // Look for tooltip in this container, but ensure it's "related" (e.g. class .slider-label)
+                // Actually, just finding any .input-tooltip in the immediate parent chain is usually correct for this structure
+                const tip = cursor.querySelector('.input-tooltip');
+                if(tip) {
+                    tooltipText = tip.textContent.trim();
+                    break;
+                }
+                cursor = cursor.parentElement;
+            }
+
+            // Check if default exists
+            const defConfig = OPTIMIZER_DEFAULTS[id] || null;
+
+            // Check type
+            if (el.tagName === "SELECT") {
+                // Collect options
+                let options = {};
+                for(let opt of el.options) {
+                    options[opt.value] = opt.text;
+                }
+                addParamRow(table, id, label, "select", options, tooltipText);
+            } else if (el.type === "checkbox") {
+                 addParamRow(table, id, label, "boolean", null, tooltipText);
+            } else {
+                 addParamRow(table, id, label, "number", null, tooltipText, defConfig);
+            }
+        });
+        
+        // Add Friction/Ramp (Not in main IDs but important)
+        addParamRow(table, "rampRateNum", "Ramp Time (s)", "number", null, "Time to ramp from 0V to 12V.");
+        addParamRow(table, "frictionPreset", "Friction (A)", "number", null, "Simulates friction/drag in the system.");
+      }
+
+      function addParamRow(table, id, label, type, optionsData=null, tooltip="", defaultConfig=null) {
+          const row = document.createElement("tr");
+          
+          const isRangeDefault = defaultConfig && type === 'number';
+          
+          let inputHTML = "";
+          let modeSelectHTML = `
+            <select class="w-full p-1 border rounded text-xs bg-slate-50" onchange="toggleParamMode(this, '${id}', '${type}')">
+                <option value="fixed" ${!isRangeDefault ? 'selected' : ''}>Fixed</option>
+                ${type === 'number' ? `<option value="range" ${isRangeDefault ? 'selected' : ''}>Range</option>` : ''}
+            </select>
+          `;
+
+          // Default Value logic
+          let currentVal = document.getElementById(id) ? document.getElementById(id).value : "";
+          if (document.getElementById(id) && document.getElementById(id).type === "checkbox") {
+              currentVal = document.getElementById(id).checked;
+          }
+
+          if (type === "select") {
+              let opts = "";
+              for (const [val, txt] of Object.entries(optionsData)) {
+                  const sel = val == currentVal ? "selected" : "";
+                  opts += `<option value="${val}" ${sel}>${txt || val}</option>`;
+              }
+              inputHTML = `
+                <div id="input-fixed-${id}">
+                    <select id="opt-val-${id}" class="w-full p-1 border rounded text-xs">${opts}</select>
+                </div>
+              `;
+          } else if (type === "boolean") {
+              const chk = currentVal ? "checked" : "";
+              inputHTML = `
+                <div id="input-fixed-${id}">
+                    <input type="checkbox" id="opt-val-${id}" ${chk}>
+                </div>
+              `;
+          } else {
+              // Number
+               inputHTML = `
+                <div id="input-fixed-${id}" class="w-full ${isRangeDefault ? 'hidden' : ''}">
+                    <input type="number" id="opt-val-${id}" value="${currentVal}" step="any" class="w-full p-1 border rounded text-xs">
+                </div>
+                <div id="input-range-${id}" class="${isRangeDefault ? '' : 'hidden'}">
+                    <div class="flex gap-1 text-[9px] text-slate-400 mb-0.5 text-center">
+                        <span class="flex-1">Min</span>
+                        <span class="flex-1">Max</span>
+                        <span class="flex-1">Step</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1">
+                        <input type="number" id="opt-min-${id}" value="${isRangeDefault ? defaultConfig.min : ''}" class="p-1 border rounded text-xs text-center">
+                        <input type="number" id="opt-max-${id}" value="${isRangeDefault ? defaultConfig.max : ''}" class="p-1 border rounded text-xs text-center">
+                        <input type="number" id="opt-step-${id}" value="${isRangeDefault ? defaultConfig.step : ''}" class="p-1 border rounded text-xs text-center">
+                    </div>
+                </div>
+              `;
+          }
+
+          // Label with Tooltip
+          let labelHTML = label;
+          if (tooltip) {
+              labelHTML = `
+                <div class="slider-label mb-0 border-none cursor-help">
+                    ${label}
+                    <div class="input-tooltip" style="width: 200px; bottom: 100%; left: 0;">${tooltip}</div>
+                </div>
+              `;
+          }
+
+          row.innerHTML = `
+            <td class="p-2 font-medium text-slate-700 align-middle">${labelHTML}</td>
+            <td class="p-2 w-24 align-middle">${modeSelectHTML}</td>
+            <td class="p-2 align-middle">${inputHTML}</td>
+          `;
+          table.appendChild(row);
+      }
+
+      window.toggleParamMode = function(select, id, type) {
+          const mode = select.value;
+          const fixedDiv = document.getElementById(`input-fixed-${id}`);
+          const rangeDiv = document.getElementById(`input-range-${id}`);
+          
+          if (mode === 'range') {
+              if(fixedDiv) fixedDiv.classList.add("hidden");
+              if(rangeDiv) rangeDiv.classList.remove("hidden");
+              
+              // Auto-populate min/max from current value if empty
+              const current = document.getElementById(`opt-val-${id}`).value;
+              const minEl = document.getElementById(`opt-min-${id}`);
+              const maxEl = document.getElementById(`opt-max-${id}`);
+              const stepEl = document.getElementById(`opt-step-${id}`);
+              
+              if (!minEl.value) minEl.value = (parseFloat(current) * 0.8).toFixed(2);
+              if (!maxEl.value) maxEl.value = (parseFloat(current) * 1.2).toFixed(2);
+              if (!stepEl.value) stepEl.value = (parseFloat(current) * 0.1).toFixed(2);
+
+          } else {
+              if(fixedDiv) fixedDiv.classList.remove("hidden");
+              if(rangeDiv) rangeDiv.classList.add("hidden");
+          }
+      }
+
+      // 2. Generate Configuration Objects
+      function generateConfigs(count) {
+          const configs = [];
+          
+          // 1. Identify Fixed vs Range params
+          const table = document.getElementById("opt-params-table");
+          const rows = table.getElementsByTagName("tr");
+          const definitions = [];
+
+          const allIds = ["motorPreset", ...ids, "rampRateNum", "frictionPreset"];
+
+          allIds.forEach(id => {
+              const valEl = document.getElementById(`opt-val-${id}`);
+              if(!valEl) return; // Should not happen if populated correctly
+              
+              const rangeDiv = document.getElementById(`input-range-${id}`);
+              const isRange = rangeDiv && !rangeDiv.classList.contains("hidden");
+              
+              if (isRange) {
+                  const min = parseFloat(document.getElementById(`opt-min-${id}`).value);
+                  const max = parseFloat(document.getElementById(`opt-max-${id}`).value);
+                  const step = parseFloat(document.getElementById(`opt-step-${id}`).value);
+                  definitions.push({ id, type: 'range', min, max, step });
+              } else {
+                  let val;
+                  if (valEl.type === "checkbox") val = valEl.checked;
+                  else if (isNaN(parseFloat(valEl.value))) val = valEl.value; // string
+                  else val = parseFloat(valEl.value);
+                  
+                  definitions.push({ id, type: 'fixed', val });
+              }
+          });
+
+          // 2. Generate
+          for(let i=0; i<count; i++) {
+              const cfg = {};
+              definitions.forEach(def => {
+                  if (def.type === 'fixed') {
+                      cfg[def.id] = def.val;
+                  } else {
+                      // Range: Random Sample for Monte Carlo
+                      // Round to step
+                      const raw = def.min + Math.random() * (def.max - def.min);
+                      const steps = Math.round((raw - def.min) / def.step);
+                      const final = def.min + steps * def.step;
+                      cfg[def.id] = Number(final.toFixed(4)); // Avoid fp precision issues
+                  }
+              });
+              
+              // Normalize names for calculatePhysics if needed
+              // calculatePhysics expects keys like 'motorPreset' (matches), 'ballMass' (matches).
+              // Checked getInputs: keys match ids exactly mostly.
+              
+              // Special handling: boolean checkbox needs to be consistent
+              if (typeof cfg.simDriveLoad === 'boolean') {
+                   // calculatePhysics expects it as boolean in .simDriveLoad
+                   // No special conversion needed.
+              }
+              
+              // nMotors must be int
+              if (cfg.motorCount) cfg.motorCount = Math.round(cfg.motorCount);
+              if (cfg.burstCount) cfg.burstCount = Math.round(cfg.burstCount);
+              
+              configs.push(cfg);
+          }
+          return configs;
+      }
+
+      // 3. Runner
+      window.runOptimization = async function() {
+          const btn = document.getElementById("btn-run-sim");
+          const progressContainer = document.getElementById("sim-progress-container");
+          const progressBar = document.getElementById("sim-progress-bar");
+          const progressText = document.getElementById("sim-progress-text");
+          const count = parseInt(document.getElementById("opt-iterations").value) || 100;
+          
+          btn.disabled = true;
+          // btn.innerHTML = ... (Optional: keep spinner)
+          
+          // Show Progress
+          if (progressContainer) progressContainer.classList.remove("hidden");
+          if (progressBar) progressBar.style.width = "0%";
+          if (progressText) progressText.textContent = "0%";
+          
+          // Clear Results
+          currentResults = [];
+          document.getElementById("opt-results-list").innerHTML = "";
+
+          // Generate
+          const configs = generateConfigs(count);
+          
+          // Constraints
+          const minSuccess = parseFloat(document.getElementById("opt-min-success").value);
+          const maxDuty = parseFloat(document.getElementById("opt-max-duty").value) / 100.0;
+          const sortMetric = document.getElementById("opt-sort-by").value; // score_balanced|success_rate|peak_current|spin_up|min_rpm
+          
+          // Run Chunked
+          const chunkSize = 50;
+          let completed = 0;
+          
+          // Helper to map generic config to physics input format
+          const mapConfigToPhysics = (cfg) => {
+             // Mostly 1:1, but verify
+             return {
+                 motorPreset: cfg.motorPreset,
+                 ballMass: cfg.ballMass,
+                 nMotors: cfg.motorCount, // ID vs Key mismatch? getInputs uses motorCount ID but returns nMotors
+                 gear: cfg.gearRatio, // ID gearRatio -> gear
+                 moi: cfg.moi,
+                 targetRpm: cfg.targetRpm,
+                 idleRpm: cfg.idleRpm,
+                 angleDeg: cfg.angle,
+                 bps: cfg.bps,
+                 tx: cfg.targetX,
+                 ty: cfg.targetY,
+                 hd: cfg.hoopDia,
+                 iLimitPerMotor: cfg.currentLimit,
+                 spinUpLimit: cfg.spinUpCurrentLimit,
+                 burstCount: cfg.burstCount,
+                 burstsPerMatch: cfg.burstsPerMatch,
+                 ballDiaM: cfg.ballDia,
+                 ballInertiaCoeff: cfg.ballInertiaType,
+                 busVoltageInput: cfg.sysVoltage,
+                 simDriveLoad: cfg.simDriveLoad,
+                 etaV: cfg.effVelocity,
+                 shooterType: cfg.shooterType,
+                 ratio: cfg.ratio,
+                 rampTime: cfg.rampRateNum,
+                 frictionAmps: cfg.frictionPreset
+             };
+          };
+
+          for (let i = 0; i < configs.length; i += chunkSize) {
+              const chunk = configs.slice(i, i + chunkSize);
+              
+              await new Promise(resolve => setTimeout(resolve, 0)); // Yield to UI
+              
+              chunk.forEach(cfg => {
+                  try {
+                      const inputs = mapConfigToPhysics(cfg);
+                      // We also need to add 'originalConfig' to the result to support Loading back
+                      const res = calculatePhysics(inputs, { draw: false });
+                      
+                      // Scoring
+                      const score = calculateScore(res, sortMetric);
+                      
+                      // Filter
+                      let successRate = 0;
+                      if(res.burstCount > 0) {
+                          successRate = (res.hits / res.burstCount) * 100;
+                      } else {
+                          // Invalid result, skip
+                          return;
+                      }
+                      
+                      // --- CONTROL AUTHORITY FILTER ---
+                      // If spin is unreachable or duty cycle is > maxDuty, discard or penalize heavily.
+                      if (res.spinUnreachable || res.dutyCycle > maxDuty) {
+                          // Skip adding this result (or could add with huge penalty)
+                          return; 
+                      }
+
+                      // Debug Log for 100% filter issue
+                      // if (successRate < minSuccess && successRate > 0) console.log("Filtered:", successRate, minSuccess);
+
+                      if (successRate >= minSuccess) {
+                          currentResults.push({ ...res, originalConfig: cfg, score, inputs });
+                      }
+                  } catch (e) {
+                      console.error("Optimization Failure for config:", cfg, e);
+                  }
+              });
+              
+              completed += chunk.length;
+              const pct = Math.min(100, Math.round((completed / count) * 100));
+              if(progressBar) progressBar.style.width = `${pct}%`;
+              if(progressText) progressText.textContent = `${pct}%`;
+          }
+          
+          // Sort
+          currentResults.sort((a, b) => {
+              if (sortMetric === 'success_rate' || sortMetric === 'score_balanced') {
+                  return b.score - a.score; // Higher is better
+              }
+              return a.score - b.score; // Lower is better (current, drop, time)
+          });
+          
+          renderResults();
+          
+          // Show Results
+          document.getElementById("opt-results-area").classList.remove("hidden");
+          document.getElementById("opt-results-count").textContent = `Found ${currentResults.length} results`;
+          
+          // Re-enable button
+          btn.disabled = false;
+          // btn.innerHTML = ... (Optional: restore simplified text)
+          btn.innerHTML = `<span>Run Simulation</span><span id="sim-loading-spinner" class="hidden animate-spin">⟳</span>`;
+      }
+      
+      function calculateScore(res, metric) {
+          if (metric === 'peak_current') return res.peakCurrentTotal;
+          if (metric === 'spin_up') return res.spinUpTime;
+          if (metric === 'success_rate') return (res.hits / res.burstCount) * 100;
+          if (metric === 'min_rpm') return res.targetRpm - res.minRPM; // Drop
+          
+          // Balanced Score (score_balanced)
+          const success = (res.hits / res.burstCount) * 100;
+          const currentPenalty = Math.max(0, res.peakCurrentTotal);
+          const dropPenalty = Math.max(0, res.targetRpm - res.minRPM) / 100;
+          
+          return (success * 5) - (currentPenalty * 2) - dropPenalty; 
+      }
+
+      // Add listener for success slider
+      document.addEventListener("DOMContentLoaded", () => {
+          const slider = document.getElementById('opt-min-success');
+          if(slider) {
+              slider.addEventListener('input', (e) => {
+                  document.getElementById('opt-min-success-val').textContent = e.target.value;
+              });
+          }
+          const sliderDuty = document.getElementById('opt-max-duty');
+          if(sliderDuty) {
+              sliderDuty.addEventListener('input', (e) => {
+                  document.getElementById('opt-max-duty-val').textContent = e.target.value;
+              });
+          }
+      });
+      
+      function renderResults() {
+          const list = document.getElementById("opt-results-list");
+          list.innerHTML = "";
+          
+          const top = currentResults[0];
+          if (top) {
+              // Populate Top Card
+              document.getElementById("best-setup-name").textContent = `Best Config (Score: ${top.score.toFixed(1)})`;
+              document.getElementById("best-success").textContent = `${Math.round((top.hits/top.burstCount)*100)}%`;
+              
+              const energy = top.peakCurrentTotal * 12 * (top.spinUpTime || 0); // Rough approximation or just use Peak Amps?
+              // The HTML has 'best-energy' label "Consumes". Let's show Peak Current there or something useful.
+              // Or just show total amps?
+              document.getElementById("best-energy").textContent = `${Math.round(top.peakCurrentTotal)}A`;
+
+              // Params summary
+              const details = document.getElementById("best-setup-desc");
+              details.innerHTML = `
+                Config: ${top.inputs.nMotors}x ${top.inputs.motorPreset} | Gear ${top.inputs.gear.toFixed(2)}:1 | MOI ${top.inputs.moi.toFixed(4)} <br>
+                <span class="text-xs text-slate-500">Peak Current: ${Math.round(top.peakCurrentTotal)}A | Drop: ${Math.round(top.targetRpm - top.minRPM)} RPM</span>
+              `;
+              
+              // Bind Load Button (Global handler workaround via window)
+              window.bestConfigResult = top;
+          } else {
+              document.getElementById("best-success").textContent = "-%";
+              document.getElementById("best-setup-desc").textContent = "No results met the criteria.";
+              window.bestConfigResult = null;
+          }
+          
+          // Table
+          const limit = Math.min(50, currentResults.length);
+          for(let i=0; i<limit; i++) {
+              const r = currentResults[i];
+              const pct = Math.round((r.hits/r.burstCount)*100);
+              const tr = document.createElement("tr");
+              tr.className = "hover:bg-slate-50/50 transition-colors border-b last:border-0";
+              tr.innerHTML = `
+                <td class="p-3 font-medium text-slate-700">#${i+1}</td>
+                <td class="p-3">
+                    <div class="font-bold text-slate-700 text-[10px]">${r.inputs.nMotors}x ${r.inputs.motorPreset}</div>
+                    <div class="text-xs text-slate-500">${r.inputs.gear.toFixed(2)}:1, ${r.inputs.moi.toFixed(4)} MOI</div>
+                </td>
+                <td class="p-3">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${pct >= 90 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                        ${pct}%
+                    </span>
+                </td>
+                <td class="p-3 text-slate-600">${Math.round(r.peakCurrentTotal)}A</td>
+                <td class="p-3 text-slate-600">${Math.round(r.minRPM)}</td>
+                <td class="p-3 text-slate-600">${r.spinUpTime.toFixed(2)}s</td>
+                <td class="p-3 text-right">
+                    <button onclick='loadConfigAtIndex(${i})' class="text-xs text-blue-600 hover:text-blue-800 font-bold underline">Load</button>
+                </td>
+              `;
+              list.appendChild(tr);
+          }
+      }
+      
+      window.loadBestConfig = function() {
+          if(window.bestConfigResult) {
+              loadConfigToUI(window.bestConfigResult.originalConfig);
+              switchMode('standard');
+          }
+      }
+      
+      window.loadConfigAtIndex = function(i) {
+          if(currentResults[i]) {
+              loadConfigToUI(currentResults[i].originalConfig);
+              switchMode('standard');
+          }
+      }
+      
+      function loadConfigToUI(cfg) {
+          // Apply values to DOM
+          for (const [key, val] of Object.entries(cfg)) {
+              if (key === 'motorPreset') {
+                  const el = document.getElementById("motorPreset");
+                  if(el) el.value = val;
+              } else if (key === 'rampRateNum' || key === 'frictionPreset') {
+                   const el = document.getElementById(key);
+                   if(el) el.value = val;
+              } else {
+                  // Standard IDs
+                  const el = document.getElementById(key);
+                  const num = document.getElementById(key + "Num");
+                  
+                  if (el) {
+                      if (el.type === "checkbox") el.checked = val;
+                      else el.value = val;
+                  }
+                  if (num) num.value = val;
+              }
+          }
+          // Trigger updates
+          simulate();
+      }
+
+      // Initialize
+      populateParamsTable();
+      
+      // Update toggleMode to refresh table just in case?
+      const _origSwitch = window.switchMode;
+      window.switchMode = function(mode) {
+          _origSwitch(mode);
+          if (mode === 'optimizer') {
+              // Maybe re-sync table if values changed in standard mode?
+              // For now, let's just leave it. Users might want to keep their ranges.
+              // Actually, updating fixed values to match current standard is nice.
+              // But strictly resetting everything is annoying. 
+          }
       }
 
       syncInputs();
