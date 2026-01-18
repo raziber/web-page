@@ -1395,14 +1395,14 @@
                             <label class="text-xs font-bold text-slate-600 block mb-1">Minimum Success Rate Requirement</label>
                             <div class="flex gap-2">
                                 <input type="range" id="opt-min-success" min="0" max="100" value="100" class="flex-grow">
-                                <span class="text-xs font-mono font-bold w-8 text-right"><span id="opt-min-success-val">90</span>%</span>
+                                <span class="text-xs font-mono font-bold w-8 text-right"><span id="opt-min-success-val">100</span>%</span>
                             </div>
                         </div>
                         <div>
                             <label class="text-xs font-bold text-slate-600 block mb-1">Max Control Authority</label>
                             <div class="flex gap-2">
                                 <input type="range" id="opt-max-duty" min="50" max="100" value="85" class="flex-grow">
-                                <span class="text-xs font-mono font-bold w-8 text-right"><span id="opt-max-duty-val">100</span>%</span>
+                                <span class="text-xs font-mono font-bold w-8 text-right"><span id="opt-max-duty-val">85</span>%</span>
                             </div>
                         </div>
                     </div>
@@ -2002,33 +2002,46 @@
         }
       }
 
+      function readNum(id, fallback) {
+        const el = document.getElementById(id);
+        const v = parseFloat(el?.value);
+        return Number.isFinite(v) ? v : fallback;
+      }
+
       function getInputs() {
+        const targetRpm = Math.max(100, readNum("targetRpm", 3510));
+        const idleRpm   = Math.max(0,   readNum("idleRpm", 2000));
+        const gear      = Math.max(0.1, readNum("gearRatio", 0.47));
+        const moi       = Math.max(0.0001, readNum("moi", 0.0012));
+        const bps       = Math.max(0.1, readNum("bps", 15));
+        const busV      = Math.max(1.0, readNum("sysVoltage", 11.0));
+
         return {
-             motorPreset: document.getElementById("motorPreset").value,
-             ballMass: Math.max(0.01, parseFloat(document.getElementById("ballMass").value)),
-             nMotors: Math.max(1, parseInt(document.getElementById("motorCount").value)),
-             gear: Math.max(0.1, parseFloat(document.getElementById("gearRatio").value)),
-             moi: Math.max(0.0001, parseFloat(document.getElementById("moi").value)),
-             targetRpm: Math.max(100, parseFloat(document.getElementById("targetRpm").value)),
-             idleRpm: Math.max(0, parseFloat(document.getElementById("idleRpm").value)),
-             angleDeg: Math.max(0, Math.min(90, parseFloat(document.getElementById("angle").value))),
-             bps: Math.max(0.1, parseFloat(document.getElementById("bps").value)),
-             tx: Math.max(0.1, parseFloat(document.getElementById("targetX").value)),
-             ty: Math.max(0, parseFloat(document.getElementById("targetY").value)),
-             hd: Math.max(0.05, parseFloat(document.getElementById("hoopDia").value)),
-             iLimitPerMotor: Math.max(1, parseFloat(document.getElementById("currentLimit").value)),
-             spinUpLimit: Math.max(1, parseFloat(document.getElementById("spinUpCurrentLimit").value)),
-             burstCount: Math.max(1, parseInt(document.getElementById("burstCount").value)),
-             burstsPerMatch: Math.max(0, parseInt(document.getElementById("burstsPerMatch").value)),
-             ballDiaM: Math.max(0.01, parseFloat(document.getElementById("ballDia").value)),
-             ballInertiaCoeff: parseFloat(document.getElementById("ballInertiaType").value),
-             busVoltageInput: Math.max(1.0, parseFloat(document.getElementById("sysVoltage").value)),
-             simDriveLoad: document.getElementById("simDriveLoad").checked,
-             etaV: Math.max(0.1, parseFloat(document.getElementById("effVelocity").value)),
-             shooterType: document.getElementById("shooterType").value,
-             ratio: Math.max(0, parseFloat(document.getElementById("ratio").value)),
-             rampTime: Math.max(0, parseFloat(document.getElementById("rampRateNum").value)),
-             frictionAmps: Math.max(0, parseFloat(document.getElementById("frictionPreset").value)),
+          motorPreset: document.getElementById("motorPreset").value,
+          ballMass: Math.max(0.01, readNum("ballMass", 0.215)),
+          nMotors: Math.max(1, parseInt(readNum("motorCount", 4), 10)),
+          gear,
+          moi,
+          targetRpm,
+          idleRpm,
+          angleDeg: Math.max(0, Math.min(90, readNum("angle", 56))),
+          bps,
+          tx: Math.max(0.1, readNum("targetX", 6.0)),
+          ty: Math.max(0, readNum("targetY", 1.4)),
+          hd: Math.max(0.05, readNum("hoopDia", 1.0)),
+          iLimitPerMotor: Math.max(1, readNum("currentLimit", 14)),
+          spinUpLimit: Math.max(1, readNum("spinUpCurrentLimit", 10)),
+          burstCount: Math.max(1, parseInt(readNum("burstCount", 80), 10)),
+          burstsPerMatch: Math.max(0, parseInt(readNum("burstsPerMatch", 10), 10)),
+          ballDiaM: Math.max(0.01, readNum("ballDia", 0.15)),
+          ballInertiaCoeff: readNum("ballInertiaType", 0.4),
+          busVoltageInput: busV,
+          simDriveLoad: document.getElementById("simDriveLoad").checked,
+          etaV: Math.max(0.1, readNum("effVelocity", 0.5)),
+          shooterType: document.getElementById("shooterType").value,
+          ratio: Math.max(0, readNum("ratio", 1.0)),
+          rampTime: Math.max(0, readNum("rampRateNum", 0.05)),
+          frictionAmps: Math.max(0, readNum("frictionPreset", 1.0)),
         };
       }
 
@@ -2066,7 +2079,7 @@
         
         // Spin Up Logic
         const frictionTorque = frictionAmps * motor.kt * nMotors * gear;
-        
+
         const maxTorque = motor.stall * nMotors * gear * GEARBOX_EFF;
         const maxRPM = motor.free / gear;
         const maxOmega = (maxRPM * 2 * Math.PI) / 60;
@@ -2078,41 +2091,58 @@
         const maxVoltageSlew = rampTime > 0 ? busVoltageInput / rampTime : 99999;
         const spinDt = 0.002; 
         let spinUnreachable = false;
-        
-         if (targetOmega > (busVoltageInput * kv) / gear) {
-          spinUnreachable = true;
+
+        if (targetOmega > (busVoltageInput * kv) / gear) {
+            spinUnreachable = true;
         } else {
-             // ... Spin Up Loop ...
-             let stallCount = 0;
-             while (spinOmega < targetOmega * 0.99) {
-                 const currentRpm = (spinOmega * 60) / (2 * Math.PI);
-                 const error = targetRpm - currentRpm;
-                 let commandVoltage = error > 0 ? busVoltageInput : 0;
-                 const maxChange = maxVoltageSlew * spinDt;
-                 if (commandVoltage > appliedVoltage + maxChange) appliedVoltage += maxChange;
-                 else if (commandVoltage < appliedVoltage - maxChange) appliedVoltage -= maxChange;
-                 else appliedVoltage = commandVoltage;
-                 
-                  appliedVoltage = Math.max(0, Math.min(appliedVoltage, busVoltageInput));
-                  const motorOmega = spinOmega * gear;
-                  const vBemf = motorOmega / kv;
-                  let iPhys = calculateSingleMotorCurrent(appliedVoltage, driveCurrent, vBemf, rInternal, nMotors);
-                  const actualI = Math.min(iPhys, spinUpLimit);
-                  const motorT = actualI * motor.kt * nMotors * gear * GEARBOX_EFF;
-                  const aeroT = dragConstant * spinOmega * spinOmega;
-                  const systemFrictionT = frictionTorque;
-                  let netTorque = motorT - aeroT - systemFrictionT;
-                  if (netTorque < 0 && spinOmega <= 0) netTorque = 0;
-                  const alpha = netTorque / moi;
-                   if (alpha <= 0.001 && spinOmega < targetOmega * 0.99) {
-                      stallCount++;
-                      if (stallCount > 200) { spinUnreachable = true; break; }
-                   } else { stallCount = 0; }
-                   
-                   spinOmega += alpha * spinDt;
-                   spinUpTime += spinDt;
-                    if (spinUpTime > 15.0) { spinUnreachable = true; break; }
-             }
+            let stallCount = 0;
+            // FIX: Changed condition to ensure we actually need to spin up
+            while (spinOmega < targetOmega * 0.99 && spinUpTime < 15.0) {
+                const currentRpm = (spinOmega * 60) / (2 * Math.PI);
+                const error = targetRpm - currentRpm;
+                let commandVoltage = error > 0 ? busVoltageInput : 0;
+                const maxChange = maxVoltageSlew * spinDt;
+                
+                if (commandVoltage > appliedVoltage + maxChange) 
+                    appliedVoltage += maxChange;
+                else if (commandVoltage < appliedVoltage - maxChange) 
+                    appliedVoltage -= maxChange;
+                else 
+                    appliedVoltage = commandVoltage;
+                
+                appliedVoltage = Math.max(0, Math.min(appliedVoltage, busVoltageInput));
+                const motorOmega = spinOmega * gear;
+                const vBemf = motorOmega / kv;
+                let iPhys = calculateSingleMotorCurrent(appliedVoltage, driveCurrent, vBemf, rInternal, nMotors);
+                const actualI = Math.min(iPhys, spinUpLimit);
+                const motorT = actualI * motor.kt * nMotors * gear * GEARBOX_EFF;
+                const aeroT = dragConstant * spinOmega * spinOmega;
+                const systemFrictionT = frictionTorque;
+                let netTorque = motorT - aeroT - systemFrictionT;
+                
+                if (netTorque < 0 && spinOmega <= 0) netTorque = 0;
+                
+                const alpha = netTorque / moi;
+                
+                // Stall detection
+                if (alpha <= 0.001 && spinOmega < targetOmega * 0.99) {
+                    stallCount++;
+                    if (stallCount > 200) { 
+                        spinUnreachable = true; 
+                        break; 
+                    }
+                } else { 
+                    stallCount = 0; 
+                }
+                
+                spinOmega += alpha * spinDt;
+                spinUpTime += spinDt;  // This now accumulates properly
+            }
+            
+            // FIX: If we hit the time limit, mark as unreachable
+            if (spinUpTime >= 15.0 && spinOmega < targetOmega * 0.99) {
+                spinUnreachable = true;
+            }
         }
         
         // Idle Power
