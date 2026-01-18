@@ -1954,11 +1954,8 @@
 
             <h4 class="text-lg font-bold text-slate-800 mt-6 mb-2">6. Motor Data Reference</h4>
             <p>
-              Motor specifications used in this simulator are sourced from manufacturer datasheets:
-              <a href="https://store.ctr-electronics.com/kraken-x60/" target="_blank" class="text-blue-600 hover:text-blue-800 underline font-medium">CTRE Kraken X60</a>,
-              <a href="https://store.ctr-electronics.com/falcon-500-powered-by-talon-fx/" target="_blank" class="text-blue-600 hover:text-blue-800 underline font-medium">CTRE Falcon 500</a>,
-              <a href="https://www.revrobotics.com/rev-21-1650/" target="_blank" class="text-blue-600 hover:text-blue-800 underline font-medium">REV NEO</a>,
-              <a href="https://www.revrobotics.com/rev-21-2100/" target="_blank" class="text-blue-600 hover:text-blue-800 underline font-medium">REV NEO Vortex</a>.
+              Motor specifications (kt, stall torque, efficiency, stall current) are sourced from the <a href="https://ctre.download/files/datasheet/Motor%20Performance%20Analysis%20Report.pdf#page=8" target="_blank" class="text-blue-600 hover:text-blue-800 underline font-medium">CTR Electronics Motor Performance Analysis Report (Page 8)</a>.
+              Free speed (RPM) values are from manufacturer datasheets.
             </p>
             <div class="overflow-x-auto mt-3">
               <table class="w-full text-xs border-collapse">
@@ -2053,7 +2050,7 @@
       const R_SHARED = 0.02; // Battery Internal (0.018) + Main Breaker (0.002)
       const R_BRANCH = 0.008; // 12AWG Branch Circuit ~1.5m + Connectors
 
-      // Motor data from manufacturer datasheets (CTRE, REV Robotics)
+      // Data from CTR Report (Page 8), free speed from manufacturer datasheets
       const MOTOR_DATA = {
         kraken_foc: {
           kt: 0.01981,
