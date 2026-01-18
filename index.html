@@ -2621,11 +2621,11 @@
         // Define Optimizer Defaults
         const OPTIMIZER_DEFAULTS = {
           motorCount: { min: 2, max: 5, step: 1 },
-          gearRatio: { min: 0.2, max: 1.5, step: 0.05 },
-          moi: { min: 0.0002, max: 0.002, step: 0.0001 },
-          targetRpm: { min: 2808.00, max: 4212.00, step: 10 },
-          angle: { min: 44.80, max: 67.20, step: 1 },
-          currentLimit: { min: 7, max: 14, step: 0.5 },
+          gearRatio: { min: 0.15, max: 1.5, step: 0.01 },
+          moi: { min: 0.0002, max: 0.0016, step: 0.00001 },
+          targetRpm: { min: 2500.00, max: 5000.00, step: 10 },
+          angle: { min: 50, max: 70, step: 1 },
+          currentLimit: { min: 5, max: 15, step: 0.5 },
         };
 
         const table = document.getElementById("opt-params-table");
