@@ -438,7 +438,7 @@
       >
         <div>
           <h1 class="text-3xl font-black text-slate-900 tracking-tight">
-            FRC SHOOTER ANALYTICS <span class="text-blue-600">v7.2</span>
+            FRC SHOOTER ANALYTICS <span class="text-blue-600">v7.3</span>
           </h1>
           <p class="text-slate-500 font-medium italic">
             Powered by General Angles #2230 
@@ -1842,9 +1842,9 @@
           Overview & Reference
         </h2>
         <div
-          class="grid grid-cols-1 md:grid-cols-2 gap-12 prose prose-slate max-w-none text-sm text-slate-600"
+          class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 prose prose-slate max-w-none text-sm text-slate-600"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-12 prose prose-slate max-w-none text-sm text-slate-600">
+          <!-- Column 1: Getting Started -->
           <div>
             <h4 class="text-lg font-bold text-slate-800 mb-2">1. How to Use This Simulator</h4>
             <p>
@@ -1900,6 +1900,7 @@
             </p>
           </div>
 
+          <!-- Column 2: Physics Details -->
           <div>
             <h4 class="text-lg font-bold text-slate-800 mb-2">3. Trajectory Physics</h4>
             <p>
@@ -1934,8 +1935,11 @@
                  <li><strong>Feeding Jamming:</strong> We assume perfect timing (balls/sec). In reality, feeder mechanisms are often the bottleneck.</li>
               </ul>
             </div>
+          </div>
 
-            <h4 class="text-lg font-bold text-slate-800 mt-6 mb-2">5. Interpreting the Outputs</h4>
+          <!-- Column 3: Outputs & Reference Data -->
+          <div>
+            <h4 class="text-lg font-bold text-slate-800 mb-2">5. Interpreting the Outputs</h4>
             <ul class="list-disc pl-5 space-y-2">
               <li>
                 <strong>Control Authority:</strong> This is your "Safety Margin." If this is 100%, your motor is at max voltage just to keep spinning. You want this below 80% so the motor has "reserve power" to recover RPM after a shot.
@@ -1947,6 +1951,78 @@
                 <strong>Spin Up Time:</strong> Time to go from 0 to Target. If this is > 2 seconds, your driver will complain that the robot feels "sluggish" waiting to shoot.
               </li>
             </ul>
+
+            <h4 class="text-lg font-bold text-slate-800 mt-6 mb-2">6. Motor Data Reference</h4>
+            <p>
+              Motor specifications used in this simulator are sourced from the <a href="https://ctre.download/files/datasheet/Motor%20Performance%20Analysis%20Report.pdf#page=8" target="_blank" class="text-blue-600 hover:text-blue-800 underline font-medium">CTR Electronics Motor Performance Analysis Report (Page 8)</a>.
+            </p>
+            <div class="overflow-x-auto mt-3">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100">
+                    <th class="border border-slate-300 px-2 py-1 text-left">Motor</th>
+                    <th class="border border-slate-300 px-2 py-1 text-right">kt (Nm/A)</th>
+                    <th class="border border-slate-300 px-2 py-1 text-right">Stall Torque (Nm)</th>
+                    <th class="border border-slate-300 px-2 py-1 text-right">Free Speed (RPM)</th>
+                    <th class="border border-slate-300 px-2 py-1 text-right">Peak Efficiency</th>
+                    <th class="border border-slate-300 px-2 py-1 text-right">Stall Current (A)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="border border-slate-300 px-2 py-1 font-medium">Kraken X60 (FOC)</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01981</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">9.36</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6000</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">84.2%</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">476.1</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="border border-slate-300 px-2 py-1 font-medium">Kraken X60</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01926</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">7.16</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6000</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">85.6%</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">374.38</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-300 px-2 py-1 font-medium">Falcon 500 (FOC)</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01833</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">7.27</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6380</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">83.5%</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">400.06</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="border border-slate-300 px-2 py-1 font-medium">Falcon 500</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01817</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">5.34</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6380</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">83.9%</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">297.45</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-300 px-2 py-1 font-medium">NEO Vortex</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01546</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">5.96</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">6700</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">72.6%</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">391.09</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="border border-slate-300 px-2 py-1 font-medium">NEO</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">0.01957</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">4.20</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">5676</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">84.1%</td>
+                    <td class="border border-slate-300 px-2 py-1 text-right font-mono">216.27</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-3 text-xs text-slate-500">
+              <strong>Note:</strong> Internal resistance per motor is calculated as: <code class="bg-slate-100 px-1 rounded">R = 12V / Stall Current</code>
+            </p>
           </div>
         </div>
       </div>
