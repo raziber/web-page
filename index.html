@@ -911,7 +911,7 @@
                   <input
                     type="range"
                     id="targetY"
-                    min="0.5"
+                    min="0"
                     max="5"
                     step="0.01"
                     value="1.33"
@@ -1414,12 +1414,13 @@
                                          <th class="pb-2 font-bold pl-2">Parameter</th>
                                          <th class="pb-2 font-bold w-24 text-center">Mode</th>
                                          <th class="pb-2 font-bold pl-4">Range / Value</th>
+                                         <th class="pb-2 font-bold w-24 text-center">Prefer</th>
                                      </tr>
                                  </thead>
                                  <tbody class="text-xs text-slate-700" id="opt-params-table">
                                     <!-- JS will populate this -->
                                     <tr>
-                                        <td colspan="3" class="text-center py-8 text-slate-400 italic">Loading Parameters...</td>
+                                        <td colspan="4" class="text-center py-8 text-slate-400 italic">Loading Parameters...</td>
                                     </tr>
                                  </tbody>
                              </table>
@@ -1465,17 +1466,23 @@
                 <div class="overflow-x-auto max-h-[500px]">
                     <table class="w-full text-left">
                         <thead class="bg-slate-50 sticky top-0 z-10 shadow-sm">
-                            <tr class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                                <th class="p-3">Rank</th>
-                                <th class="p-3">Changes</th>
-                                <th class="p-3">Success</th>
-                                <th class="p-3">Peak Amps</th>
-                                <th class="p-3">Min RPM</th>
-                                <th class="p-3">Spin Up</th>
-                                <th class="p-3 text-right">Action</th>
+                            <tr class="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="p-2">#</th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('motor')">Motor <span class="sort-icon" data-col="motor">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('gear')">Gear <span class="sort-icon" data-col="gear">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('moi')">MOI <span class="sort-icon" data-col="moi">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('wheel')">Wheel <span class="sort-icon" data-col="wheel">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('target')">Target <span class="sort-icon" data-col="target">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('limit')">Limit <span class="sort-icon" data-col="limit">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('angle')">Angle <span class="sort-icon" data-col="angle">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('bps')">BPS <span class="sort-icon" data-col="bps">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('success')">Success <span class="sort-icon" data-col="success">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('peakA')">Peak A <span class="sort-icon" data-col="peakA">⇅</span></th>
+                                <th class="p-2 cursor-pointer hover:text-slate-700 select-none" onclick="sortResultsBy('drop')">Drop <span class="sort-icon" data-col="drop">⇅</span></th>
+                                <th class="p-2 text-right">Action</th>
                             </tr>
                         </thead>
-                        <tbody class="text-xs divide-y divide-slate-100" id="opt-results-list">
+                        <tbody class="divide-y divide-slate-100" id="opt-results-list">
                             <!-- JS will populate -->
                         </tbody>
                     </table>
