@@ -72,11 +72,11 @@ const DEFAULTS = {
  * Parameters not listed here will default to "Fixed" mode
  */
 const OPTIMIZER_RANGE_DEFAULTS = {
-  motorCount: { min: 3, max: 4, step: 1 },
-  gearRatio: { min: 0.15, max: 1.0, step: 0.01 },
-  moi: { min: 0.0002, max: 0.0018, step: 0.00001 },
-  targetRpm: { min: 3000.0, max: 4000.0, step: 10 },
-  angle: { min: 52, max: 60, step: 1 },
-  currentLimit: { min: 8, max: 15, step: 0.5 },
-  spinUpCurrentLimit: { min: 8, max: 12, step: 1.0 },
+  motorCount: { min: 3, max: 4, step: 1, prefer: "low" },      // Fewer motors = simpler
+  gearRatio: { min: 0.15, max: 1.0, step: 0.01, prefer: "low" }, // Lower ratio = more torque
+  moi: { min: 0.0002, max: 0.0018, step: 0.00001, prefer: "low" }, // Lower MOI = faster response
+  targetRpm: { min: 3000.0, max: 4000.0, step: 10, prefer: "low" }, // Lower RPM = less stress
+  angle: { min: 52, max: 60, step: 1, prefer: "low" },         // Lower angle often more forgiving
+  currentLimit: { min: 8, max: 15, step: 0.5, prefer: "low" }, // Lower current = cooler motors
+  spinUpCurrentLimit: { min: 8, max: 12, step: 1.0, prefer: "low" }, // Lower = less battery stress
 };
