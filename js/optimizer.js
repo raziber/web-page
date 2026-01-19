@@ -15,6 +15,13 @@ let currentResults = [];
 // Store reference to simulate function (set during init)
 let simulateCallback = null;
 
+// Current sort state
+let currentSortColumn = null;
+let currentSortAsc = true;
+
+// Store range parameter preferences for scoring
+let rangePreferences = {};
+
 /**
  * Initialize the optimizer with required callbacks
  * @param {Function} simulate - The main simulation function
@@ -115,6 +122,7 @@ function addParamRow(
   const isRangeDefault = defaultConfig && type === "number";
 
   let inputHTML = "";
+  let preferHTML = "";
   let modeSelectHTML = `
     <select class="w-full p-1 border rounded text-xs bg-slate-50" onchange="toggleParamMode(this, '${id}', '${type}')">
         <option value="fixed" ${!isRangeDefault ? "selected" : ""}>Fixed</option>
@@ -148,21 +156,25 @@ function addParamRow(
     `;
   } else {
     // Number
+    const defaultPrefer = defaultConfig?.prefer || "low";
     inputHTML = `
       <div id="input-fixed-${id}" class="w-full ${isRangeDefault ? "hidden" : ""}">
           <input type="number" id="opt-val-${id}" value="${currentVal}" step="any" class="w-full p-1 border rounded text-xs">
       </div>
-      <div id="input-range-${id}" class="${isRangeDefault ? "" : "hidden"}">
-          <div class="flex gap-1 text-[9px] text-slate-400 mb-0.5 text-center">
-              <span class="flex-1">Min</span>
-              <span class="flex-1">Max</span>
-              <span class="flex-1">Step</span>
-          </div>
-          <div class="grid grid-cols-3 gap-1">
-              <input type="number" id="opt-min-${id}" value="${isRangeDefault ? defaultConfig.min : ""}" class="p-1 border rounded text-xs text-center">
-              <input type="number" id="opt-max-${id}" value="${isRangeDefault ? defaultConfig.max : ""}" class="p-1 border rounded text-xs text-center">
-              <input type="number" id="opt-step-${id}" value="${isRangeDefault ? defaultConfig.step : ""}" class="p-1 border rounded text-xs text-center">
-          </div>
+      <div id="input-range-${id}" class="grid grid-cols-3 gap-1 ${isRangeDefault ? "" : "hidden"}">
+          <input type="number" id="opt-min-${id}" value="${isRangeDefault ? defaultConfig.min : ""}" placeholder="Min" class="p-1 border rounded text-xs text-center">
+          <input type="number" id="opt-max-${id}" value="${isRangeDefault ? defaultConfig.max : ""}" placeholder="Max" class="p-1 border rounded text-xs text-center">
+          <input type="number" id="opt-step-${id}" value="${isRangeDefault ? defaultConfig.step : ""}" placeholder="Step" class="p-1 border rounded text-xs text-center">
+      </div>
+    `;
+    // Preference toggle (only for number types)
+    preferHTML = `
+      <div id="input-prefer-${id}" class="${isRangeDefault ? "" : "hidden"}">
+          <select id="opt-prefer-${id}" class="w-full p-1 border rounded text-xs bg-slate-50" onchange="updatePreference('${id}', this.value)">
+              <option value="none" ${defaultPrefer === "none" ? "selected" : ""}>— Any</option>
+              <option value="low" ${defaultPrefer === "low" ? "selected" : ""}>↓ Lower</option>
+              <option value="high" ${defaultPrefer === "high" ? "selected" : ""}>↑ Higher</option>
+          </select>
       </div>
     `;
   }
@@ -182,6 +194,7 @@ function addParamRow(
     <td class="p-2 font-medium text-slate-700 align-middle">${labelHTML}</td>
     <td class="p-2 w-24 align-middle">${modeSelectHTML}</td>
     <td class="p-2 align-middle">${inputHTML}</td>
+    <td class="p-2 w-24 align-middle">${preferHTML}</td>
   `;
   table.appendChild(row);
 }
@@ -196,10 +209,12 @@ function toggleParamMode(select, id, type) {
   const mode = select.value;
   const fixedDiv = document.getElementById(`input-fixed-${id}`);
   const rangeDiv = document.getElementById(`input-range-${id}`);
+  const preferDiv = document.getElementById(`input-prefer-${id}`);
 
   if (mode === "range") {
     if (fixedDiv) fixedDiv.classList.add("hidden");
     if (rangeDiv) rangeDiv.classList.remove("hidden");
+    if (preferDiv) preferDiv.classList.remove("hidden");
 
     // Auto-populate min/max from current value if empty
     const current = document.getElementById(`opt-val-${id}`).value;
@@ -213,11 +228,50 @@ function toggleParamMode(select, id, type) {
   } else {
     if (fixedDiv) fixedDiv.classList.remove("hidden");
     if (rangeDiv) rangeDiv.classList.add("hidden");
+    if (preferDiv) preferDiv.classList.add("hidden");
   }
 }
 
 // Expose toggleParamMode globally for onclick handlers
 window.toggleParamMode = toggleParamMode;
+
+/**
+ * Update preference for a parameter and recalculate/re-render results
+ * @param {string} id - Parameter ID
+ * @param {string} prefer - New preference value ("low" or "high")
+ */
+function updatePreference(id, prefer) {
+  // Update the stored preference if it exists
+  if (rangePreferences[id]) {
+    rangePreferences[id].prefer = prefer;
+  }
+  
+  // If we have results, recalculate scores and re-render
+  if (currentResults.length > 0) {
+    const sortMetric = document.getElementById("opt-sort-by").value;
+    
+    // Recalculate scores for all results
+    currentResults.forEach(r => {
+      r.score = calculateScore(r, r.originalConfig, sortMetric);
+    });
+    
+    // Re-sort by score (maintain current sort if not sorting by score)
+    if (!currentSortColumn) {
+      currentResults.sort((a, b) => {
+        if (sortMetric === "success_rate" || sortMetric === "score_balanced") {
+          return b.score - a.score;
+        }
+        return a.score - b.score;
+      });
+    }
+    
+    // Re-render
+    renderResults();
+  }
+}
+
+// Expose updatePreference globally for onchange handlers
+window.updatePreference = updatePreference;
 
 /**
  * Generate random configuration objects for Monte Carlo optimization
@@ -244,7 +298,11 @@ function generateConfigs(count) {
       const min = parseFloat(document.getElementById(`opt-min-${id}`).value);
       const max = parseFloat(document.getElementById(`opt-max-${id}`).value);
       const step = parseFloat(document.getElementById(`opt-step-${id}`).value);
-      definitions.push({ id, type: "range", min, max, step });
+      const preferEl = document.getElementById(`opt-prefer-${id}`);
+      const prefer = preferEl ? preferEl.value : "low";
+      definitions.push({ id, type: "range", min, max, step, prefer });
+      // Store preference for scoring
+      rangePreferences[id] = { min, max, prefer };
     } else {
       let val;
       if (valEl.type === "checkbox") val = valEl.checked;
@@ -357,9 +415,16 @@ async function runOptimization() {
   if (progressBar) progressBar.style.width = "0%";
   if (progressText) progressText.textContent = "0%";
 
-  // Clear Results
+  // Clear Results and reset sort state
   currentResults = [];
+  currentSortColumn = null;
+  currentSortAsc = true;
+  rangePreferences = {};
   document.getElementById("opt-results-list").innerHTML = "";
+  document.querySelectorAll('.sort-icon').forEach(icon => {
+    icon.textContent = '⇅';
+    icon.classList.remove('text-blue-600');
+  });
 
   // Generate configs
   const configs = generateConfigs(count);
@@ -383,8 +448,8 @@ async function runOptimization() {
         const inputs = mapConfigToPhysics(cfg);
         const res = calculatePhysics(inputs, { draw: false });
 
-        // Scoring
-        const score = calculateScore(res, sortMetric);
+        // Scoring (pass cfg for preference-based scoring)
+        const score = calculateScore(res, cfg, sortMetric);
 
         // Filter
         let successRate = 0;
@@ -443,10 +508,11 @@ window.runOptimization = runOptimization;
 /**
  * Calculate score for a simulation result based on selected metric
  * @param {Object} res - Simulation result
+ * @param {Object} cfg - Original configuration object
  * @param {string} metric - Scoring metric: "peak_current", "spin_up", "success_rate", "min_rpm", or "score_balanced"
  * @returns {number} Calculated score
  */
-function calculateScore(res, metric) {
+function calculateScore(res, cfg, metric) {
   if (metric === "peak_current") return res.peakCurrentTotal;
   if (metric === "spin_up") return res.spinUpTime;
   if (metric === "success_rate") return (res.hits / res.burstCount) * 100;
@@ -457,7 +523,35 @@ function calculateScore(res, metric) {
   const currentPenalty = Math.max(0, res.peakCurrentTotal);
   const dropPenalty = Math.max(0, res.targetRpm - res.minRPM) / 100;
 
-  return success * 5 - currentPenalty * 2 - dropPenalty;
+  let baseScore = success * 5 - currentPenalty * 2 - dropPenalty;
+
+  // Add preference bonus/penalty for ranged parameters
+  let preferenceBonus = 0;
+  for (const [paramId, pref] of Object.entries(rangePreferences)) {
+    const value = cfg[paramId];
+    if (value === undefined) continue;
+    
+    const { min, max, prefer } = pref;
+    
+    // Skip if no preference set
+    if (prefer === "none") continue;
+    
+    const range = max - min;
+    if (range <= 0) continue;
+    
+    // Normalize value to 0-1 range (0 = min, 1 = max)
+    const normalized = (value - min) / range;
+    
+    // Apply preference: if prefer "high", higher normalized = better; if "low", lower = better
+    // Score contribution: -10 to +10 per parameter
+    if (prefer === "high") {
+      preferenceBonus += (normalized - 0.5) * 20; // +10 at max, -10 at min
+    } else {
+      preferenceBonus += (0.5 - normalized) * 20; // +10 at min, -10 at max
+    }
+  }
+
+  return baseScore + preferenceBonus;
 }
 
 /**
@@ -479,11 +573,25 @@ function renderResults() {
     document.getElementById("best-energy").textContent =
       `${Math.round(top.peakCurrentTotal)}A`;
 
-    // Params summary
+    // Calculate derived values for display
+    const wheelDiaMm = (top.inputs.wheelRadius * 2 * 1000).toFixed(0);
+    const rpmDrop = Math.round(top.targetRpm - top.minRPM);
+
+    // Params summary - focus on inputs
     const details = document.getElementById("best-setup-desc");
     details.innerHTML = `
-      Config: ${top.inputs.nMotors}x ${top.inputs.motorPreset} | Gear ${top.inputs.gear.toFixed(2)}:1 | MOI ${top.inputs.moi.toFixed(4)} <br>
-      <span class="text-xs text-slate-500">Peak Current: ${Math.round(top.peakCurrentTotal)}A | Drop: ${Math.round(top.targetRpm - top.minRPM)} RPM</span>
+      <div class="text-sm text-slate-700">
+        <span class="font-bold">${top.inputs.nMotors}× ${top.inputs.motorPreset}</span> @ ${top.inputs.iLimitPerMotor}A · 
+        <span class="font-bold">${top.inputs.gear.toFixed(2)}:1</span> gear · 
+        MOI ${top.inputs.moi.toFixed(4)} · 
+        Wheel ${wheelDiaMm}mm · 
+        ${Math.round(top.targetRpm)} RPM · 
+        ${top.inputs.angleDeg.toFixed(1)}° · 
+        ${top.inputs.bps.toFixed(1)} BPS
+      </div>
+      <div class="text-xs text-slate-500 mt-1">
+        Output: ${rpmDrop} RPM drop · ${top.exitVelocity.toFixed(1)} m/s exit · ${top.spinUpTime.toFixed(2)}s spin-up
+      </div>
     `;
 
     // Store best config for load button
@@ -500,24 +608,31 @@ function renderResults() {
   for (let i = 0; i < limit; i++) {
     const r = currentResults[i];
     const pct = Math.round((r.hits / r.burstCount) * 100);
+    const rpmDrop = Math.round(r.targetRpm - r.minRPM);
+    const wheelDiaMm = (r.inputs.wheelRadius * 2 * 1000).toFixed(0);
+    const bps = (1 / (r.burstCount > 1 ? r.inputs.bps : 1)).toFixed(1);
+    
     const tr = document.createElement("tr");
-    tr.className = "hover:bg-slate-50/50 transition-colors border-b last:border-0";
+    tr.className = "hover:bg-slate-50/50 transition-colors border-b last:border-0 text-sm";
     tr.innerHTML = `
-      <td class="p-3 font-medium text-slate-700">#${i + 1}</td>
-      <td class="p-3">
-          <div class="font-bold text-slate-700 text-[10px]">${r.inputs.nMotors}x ${r.inputs.motorPreset}</div>
-          <div class="text-xs text-slate-500">${r.inputs.gear.toFixed(2)}:1, ${r.inputs.moi.toFixed(4)} MOI</div>
-      </td>
-      <td class="p-3">
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${pct >= 90 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
+      <td class="p-2 font-medium text-slate-700">${i + 1}</td>
+      <td class="p-2 font-medium text-slate-800">${r.inputs.nMotors}× ${r.inputs.motorPreset}</td>
+      <td class="p-2 text-slate-700">${r.inputs.gear.toFixed(2)}:1</td>
+      <td class="p-2 text-slate-700">${r.inputs.moi.toFixed(4)}</td>
+      <td class="p-2 text-slate-700">${wheelDiaMm}mm</td>
+      <td class="p-2 text-slate-700">${Math.round(r.targetRpm)}</td>
+      <td class="p-2 text-slate-700">${r.inputs.iLimitPerMotor}A</td>
+      <td class="p-2 text-slate-700">${r.inputs.angleDeg.toFixed(1)}°</td>
+      <td class="p-2 text-slate-700">${r.inputs.bps.toFixed(1)}</td>
+      <td class="p-2">
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${pct >= 90 ? "bg-emerald-100 text-emerald-800" : pct >= 70 ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800"}">
               ${pct}%
           </span>
       </td>
-      <td class="p-3 text-slate-600">${Math.round(r.peakCurrentTotal)}A</td>
-      <td class="p-3 text-slate-600">${Math.round(r.minRPM)}</td>
-      <td class="p-3 text-slate-600">${r.spinUpTime.toFixed(2)}s</td>
-      <td class="p-3 text-right">
-          <button onclick='loadConfigAtIndex(${i})' class="text-xs text-blue-600 hover:text-blue-800 font-bold underline">Load</button>
+      <td class="p-2 text-slate-700">${Math.round(r.peakCurrentTotal)}A</td>
+      <td class="p-2 font-medium ${rpmDrop > 500 ? "text-red-600" : rpmDrop > 200 ? "text-amber-600" : "text-emerald-600"}">${rpmDrop}</td>
+      <td class="p-2 text-right">
+          <button onclick='loadConfigAtIndex(${i})' class="text-sm text-blue-600 hover:text-blue-800 font-bold underline">Load</button>
       </td>
     `;
     list.appendChild(tr);
@@ -595,6 +710,7 @@ function resetRanges() {
   allIds.forEach(id => {
     const fixedDiv = document.getElementById(`input-fixed-${id}`);
     const rangeDiv = document.getElementById(`input-range-${id}`);
+    const preferDiv = document.getElementById(`input-prefer-${id}`);
     
     // Find the mode select for this parameter
     const modeSelects = document.querySelectorAll(`#opt-params-table select`);
@@ -604,9 +720,10 @@ function resetRanges() {
       }
     });
     
-    // Show fixed, hide range
+    // Show fixed, hide range and prefer
     if (fixedDiv) fixedDiv.classList.remove("hidden");
     if (rangeDiv) rangeDiv.classList.add("hidden");
+    if (preferDiv) preferDiv.classList.add("hidden");
   });
 }
 
@@ -659,6 +776,107 @@ function setupOptimizerEventListeners() {
     });
   }
 }
+
+/**
+ * Sort results by a specific column
+ * @param {string} column - Column identifier to sort by
+ */
+function sortResultsBy(column) {
+  // If clicking same column that's already sorted, cycle: asc -> desc -> score
+  if (currentSortColumn === column) {
+    if (!currentSortAsc) {
+      // Was descending, reset to score-based sorting
+      resetToScoreSort();
+      return;
+    } else {
+      // Was ascending, switch to descending
+      currentSortAsc = false;
+    }
+  } else {
+    currentSortColumn = column;
+    // Default: descending for success, ascending for others
+    currentSortAsc = !['success'].includes(column);
+  }
+
+  // Define sort key extractors
+  const getKey = (r) => {
+    switch (column) {
+      case 'motor': return r.inputs.nMotors;
+      case 'gear': return r.inputs.gear;
+      case 'moi': return r.inputs.moi;
+      case 'wheel': return r.inputs.wheelRadius;
+      case 'target': return r.targetRpm;
+      case 'limit': return r.inputs.iLimitPerMotor;
+      case 'angle': return r.inputs.angleDeg;
+      case 'bps': return r.inputs.bps;
+      case 'success': return (r.hits / r.burstCount) * 100;
+      case 'peakA': return r.peakCurrentTotal;
+      case 'drop': return r.targetRpm - r.minRPM;
+      default: return 0;
+    }
+  };
+
+  currentResults.sort((a, b) => {
+    const keyA = getKey(a);
+    const keyB = getKey(b);
+    if (currentSortAsc) {
+      return keyA - keyB;
+    }
+    return keyB - keyA;
+  });
+
+  // Update sort icons
+  updateSortIcons(column, currentSortAsc);
+
+  // Re-render
+  renderResults();
+}
+
+/**
+ * Reset sorting to default score-based order
+ */
+function resetToScoreSort() {
+  const sortMetric = document.getElementById("opt-sort-by").value;
+  
+  currentResults.sort((a, b) => {
+    if (sortMetric === "success_rate" || sortMetric === "score_balanced") {
+      return b.score - a.score; // Higher is better
+    }
+    return a.score - b.score; // Lower is better
+  });
+  
+  currentSortColumn = null;
+  currentSortAsc = true;
+  
+  // Reset all sort icons
+  document.querySelectorAll('.sort-icon').forEach(icon => {
+    icon.textContent = '⇅';
+    icon.classList.remove('text-blue-600');
+  });
+  
+  renderResults();
+}
+
+/**
+ * Update sort icons to show current sort state
+ * @param {string} activeColumn - Currently sorted column
+ * @param {boolean} ascending - Sort direction
+ */
+function updateSortIcons(activeColumn, ascending) {
+  document.querySelectorAll('.sort-icon').forEach(icon => {
+    const col = icon.dataset.col;
+    if (col === activeColumn) {
+      icon.textContent = ascending ? '↑' : '↓';
+      icon.classList.add('text-blue-600');
+    } else {
+      icon.textContent = '⇅';
+      icon.classList.remove('text-blue-600');
+    }
+  });
+}
+
+// Expose sortResultsBy globally for onclick handlers
+window.sortResultsBy = sortResultsBy;
 
 /**
  * Get current optimization results
